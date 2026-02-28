@@ -5,7 +5,7 @@
 CREATE TABLE IF NOT EXISTS public.users (
   id UUID PRIMARY KEY REFERENCES auth.users(id),
   tier TEXT DEFAULT 'free' CHECK (tier IN ('free', 'subscribed', 'own_key')),
-  language TEXT DEFAULT 'en' CHECK (language IN ('en', 'pt')),
+  language TEXT DEFAULT 'en' CHECK (language IN ('en', 'pt', 'da')),
   name TEXT DEFAULT '',
   created_at TIMESTAMP DEFAULT NOW()
 );

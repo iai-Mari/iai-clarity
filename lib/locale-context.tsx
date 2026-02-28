@@ -17,7 +17,9 @@ function detectLanguage(): string {
   try {
     const locales = getLocales();
     const lang = locales[0]?.languageCode ?? "en";
-    return lang.startsWith("pt") ? "pt" : "en";
+    if (lang === "da") return "da";
+    if (lang.startsWith("pt")) return "pt";
+    return "en";
   } catch {
     return "en";
   }
@@ -37,7 +39,7 @@ function detectPriceString(language: string): string {
 }
 
 function getFullPriceLabel(priceStr: string, language: string): string {
-  const monthWord = language === "pt" ? "mês" : "month";
+  const monthWord = language === "pt" ? "mês" : language === "da" ? "måned" : "month";
   return `${priceStr} / ${monthWord}`;
 }
 

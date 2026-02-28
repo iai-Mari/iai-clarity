@@ -106,8 +106,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = await verifyToken(req.headers.authorization);
       const { language } = req.body;
-      if (!language || !["en", "pt"].includes(language)) {
-        return res.status(400).json({ error: "Invalid language. Must be 'en' or 'pt'." });
+      if (!language || !["en", "pt", "da"].includes(language)) {
+        return res.status(400).json({ error: "Invalid language. Must be 'en', 'pt', or 'da'." });
       }
       await ensurePublicUser(userId);
       await supabaseAdmin.from("users").update({ language }).eq("id", userId);

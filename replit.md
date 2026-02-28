@@ -25,8 +25,8 @@ app/
 lib/
   supabase.ts        # Supabase client (anon key, AsyncStorage sessions)
   auth-context.tsx   # Auth context/provider
-  locale-context.tsx # Language/locale context (EN/PT detection, priceString)
-  i18n.ts            # All UI translations (English + Portuguese)
+  locale-context.tsx # Language/locale context (EN/PT/DA detection, priceString)
+  i18n.ts            # All UI translations (English, Portuguese, Danish)
   api.ts             # API calls to backend (chat, recap, transcribe, profile)
   query-client.ts    # React Query client + apiRequest helper
 
@@ -98,7 +98,7 @@ Frontend env vars (passed via Start Frontend workflow command):
 
 ### PATCH /api/me/language
 - Auth: Bearer token
-- Body: `{ language: "en" | "pt" }`
+- Body: `{ language: "en" | "pt" | "da" }`
 
 ### PATCH /api/me/tier
 - Auth: Bearer token
@@ -111,7 +111,7 @@ Frontend env vars (passed via Start Frontend workflow command):
 ## Features
 
 - **Three-Tier Access**: Free (10 msgs/month), Subscribed (unlimited, manual payment), Own API Key (unlimited, user's key)
-- **Bilingual**: English and Portuguese. Language detected from device, overridable in profile.
+- **Trilingual**: English, Portuguese, and Danish. Language detected from device, overridable in profile.
 - **Onboarding**: 3-slide intro shown on first launch, before login.
 - **Profile Page**: Accessible by tapping iAI logo. Shows email, editable name, plan info, language toggle, API key input, upgrade button, sign out.
 - **Paywall**: Shown when free limit hit (402 from backend). Three cards: Subscribe, BYOK, Stay Free. Subscribe opens payment modal with Denmark/Brazil/Other tabs.

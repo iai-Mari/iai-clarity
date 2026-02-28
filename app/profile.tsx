@@ -246,6 +246,14 @@ export default function ProfileScreen() {
                     Português
                   </Text>
                 </Pressable>
+                <Pressable
+                  style={[styles.langBtn, language === "da" && styles.langBtnActive]}
+                  onPress={() => handleLanguageChange("da")}
+                >
+                  <Text style={[styles.langBtnText, language === "da" && styles.langBtnTextActive]}>
+                    Dansk
+                  </Text>
+                </Pressable>
               </View>
             </View>
 
