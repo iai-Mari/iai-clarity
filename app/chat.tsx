@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   },
   logoRowSmall: {
     flexDirection: "row" as const,
-    alignItems: "baseline" as const,
+    alignItems: "flex-start" as const,
     backgroundColor: Colors.SURFACE,
     borderRadius: 8,
     paddingHorizontal: 10,
@@ -259,8 +259,9 @@ const styles = StyleSheet.create({
   },
   brandTMSmall: {
     fontFamily: "Inter_500Medium",
-    fontSize: 8,
+    fontSize: 7,
     color: Colors.TEXT_PRIMARY,
+    marginTop: 3,
     marginLeft: 1,
   },
   topActions: {

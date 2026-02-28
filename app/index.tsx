@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   logoRow: {
     flexDirection: "row" as const,
-    alignItems: "baseline" as const,
+    alignItems: "flex-start" as const,
   },
   brandLogo: {
     fontFamily: "Inter_700Bold",
@@ -188,9 +188,10 @@ const styles = StyleSheet.create({
   },
   brandTM: {
     fontFamily: "Inter_500Medium",
-    fontSize: 16,
+    fontSize: 14,
     color: Colors.TEXT_PRIMARY,
-    marginLeft: 2,
+    marginTop: 6,
+    marginLeft: 1,
   },
   appName: {
     fontFamily: "Inter_700Bold",
