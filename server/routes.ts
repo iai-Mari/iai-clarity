@@ -1,7 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "node:http";
 import OpenAI from "openai";
+import express from "express";
 import { verifyToken, supabaseAdmin } from "./supabase";
+import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -174,6 +176,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: err.message });
       }
       return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.post("/api/transcribe", express.json({ limit: "25mb" }), async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { audio } = req.body;
+
+      if (!audio) {
+        return res.status(400).json({ error: "Audio data is required" });
+      }
+
+      const rawBuffer = Buffer.from(audio, "base64");
+      const { buffer, format } = await ensureCompatibleFormat(rawBuffer);
+      const transcript = await speechToText(buffer, format);
+
+      return res.json({ text: transcript });
+    } catch (err: any) {
+      console.error("Transcribe error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Transcription failed" });
     }
   });
 

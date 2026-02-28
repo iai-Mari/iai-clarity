@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Platform,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,8 +16,10 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import { Audio } from "expo-av";
+import * as FileSystem from "expo-file-system";
 import { useAuth } from "@/lib/auth-context";
-import { sendMessage, ChatResponse } from "@/lib/api";
+import { sendMessage, transcribeAudio, ChatResponse } from "@/lib/api";
 import Colors from "@/constants/colors";
 
 type MessageRole = "user" | "ai";
@@ -84,11 +87,77 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const recordingRef = useRef<Audio.Recording | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
   useEffect(() => {
     if (!session) router.replace("/");
   }, [session]);
+
+  const toggleVoice = useCallback(async () => {
+    if (isRecording) {
+      setIsRecording(false);
+      setTranscribing(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+      try {
+        if (!recordingRef.current) throw new Error("No active recording");
+        await recordingRef.current.stopAndUnloadAsync();
+        const uri = recordingRef.current.getURI();
+        recordingRef.current = null;
+        await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
+
+        if (!uri) throw new Error("No recording URI");
+
+        let base64: string;
+        if (Platform.OS === "web") {
+          const resp = await globalThis.fetch(uri);
+          const blob = await resp.blob();
+          const reader = new FileReader();
+          base64 = await new Promise<string>((resolve, reject) => {
+            reader.onloadend = () => {
+              const result = reader.result as string;
+              resolve(result.split(",")[1]);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+        } else {
+          base64 = await FileSystem.readAsStringAsync(uri, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+        }
+
+        const text = await transcribeAudio(base64);
+        if (text.trim()) setInput((prev) => (prev ? prev + " " + text.trim() : text.trim()));
+      } catch (err: any) {
+        console.error("Transcription failed:", err);
+        Alert.alert("Transcription error", err.message || "Could not transcribe audio.");
+      } finally {
+        setTranscribing(false);
+      }
+    } else {
+      try {
+        const permission = await Audio.requestPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert("Microphone access", "Please allow microphone access to use voice input.");
+          return;
+        }
+        await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
+        const { recording: rec } = await Audio.Recording.createAsync(
+          Audio.RecordingOptionsPresets.HIGH_QUALITY
+        );
+        recordingRef.current = rec;
+        setIsRecording(true);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      } catch (err) {
+        console.error("Failed to start recording:", err);
+        Alert.alert("Error", "Could not start recording.");
+      }
+    }
+  }, [isRecording]);
 
   const handleSend = useCallback(async () => {
     const text = input.trim();
@@ -199,16 +268,36 @@ export default function ChatScreen() {
         ]}
       >
         <View style={styles.inputRow}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.micBtn,
+              isRecording && styles.micBtnActive,
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
+            onPress={toggleVoice}
+            disabled={sending || transcribing}
+          >
+            {transcribing ? (
+              <ActivityIndicator size="small" color={Colors.ACCENT} />
+            ) : (
+              <Feather
+                name={isRecording ? "mic-off" : "mic"}
+                size={18}
+                color={isRecording ? "#fff" : Colors.TEXT_SECONDARY}
+              />
+            )}
+          </Pressable>
           <TextInput
             style={styles.textInput}
             value={input}
             onChangeText={setInput}
-            placeholder="What's on your mind?"
-            placeholderTextColor={Colors.TEXT_MUTED}
+            placeholder={isRecording ? "Listening..." : transcribing ? "Transcribing..." : "What's on your mind?"}
+            placeholderTextColor={isRecording ? Colors.ACCENT : Colors.TEXT_MUTED}
             multiline
             maxLength={3000}
             returnKeyType="default"
             blurOnSubmit={false}
+            editable={!isRecording}
           />
           <Pressable
             style={({ pressed }) => [
@@ -446,6 +535,21 @@ const styles = StyleSheet.create({
     color: Colors.TEXT_PRIMARY,
     maxHeight: 120,
     lineHeight: 22,
+  },
+  micBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    flexShrink: 0,
+    backgroundColor: Colors.SURFACE,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+  },
+  micBtnActive: {
+    backgroundColor: "rgba(200, 100, 100, 0.3)",
+    borderColor: "rgba(255, 100, 100, 0.4)",
   },
   sendBtn: {
     width: 40,

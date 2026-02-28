@@ -52,6 +52,26 @@ export async function sendMessage(userMessage: string): Promise<ChatResponse> {
   return res.json();
 }
 
+export async function transcribeAudio(base64Audio: string): Promise<string> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/transcribe", baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ audio: base64Audio }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Transcription failed: ${res.status}`);
+  }
+
+  const data = await res.json();
+  return data.text;
+}
+
 export async function fetchRecap(topic?: string): Promise<RecapSession[]> {
   const headers = await getAuthHeaders();
   const baseUrl = getApiUrl();
