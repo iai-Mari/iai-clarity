@@ -11,27 +11,42 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
+import { updateLanguage } from "@/lib/api";
 import Colors from "@/constants/colors";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { session, loading } = useAuth();
+  const { t, language } = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+
+  useEffect(() => {
+    AsyncStorage.getItem("onboarding_complete").then((val) => {
+      if (!val) {
+        router.replace("/onboarding");
+      }
+      setCheckingOnboarding(false);
+    });
+  }, []);
 
   useEffect(() => {
     if (!loading && session) {
+      updateLanguage(language).catch(() => {});
       router.replace("/chat");
     }
   }, [session, loading]);
 
-  if (loading) {
+  if (loading || checkingOnboarding) {
     return (
       <View style={[styles.container, { justifyContent: "center" }]}>
         <ActivityIndicator color={Colors.ACCENT} />
@@ -42,7 +57,7 @@ export default function LoginScreen() {
   const handleAuth = async () => {
     setError(null);
     if (!email.trim() || !password.trim()) {
-      setError("Email and password are required.");
+      setError(t("email_password_required"));
       return;
     }
     setAuthLoading(true);
@@ -55,7 +70,7 @@ export default function LoginScreen() {
         if (data.session) {
           router.replace("/chat");
         } else if (data.user && !data.session) {
-          setError("Check your email to confirm your account, then sign in.");
+          setError(t("confirm_email"));
           setIsSignUp(false);
         }
       } else {
@@ -66,7 +81,7 @@ export default function LoginScreen() {
         }
       }
     } catch (err: any) {
-      setError(err.message ?? "Authentication failed.");
+      setError(err.message ?? t("auth_failed"));
     } finally {
       setAuthLoading(false);
     }
@@ -94,16 +109,16 @@ export default function LoginScreen() {
             </View>
           </View>
           <Text style={styles.appName}>Clarity</Text>
-          <Text style={styles.tagline}>Your thinking, sharpened.</Text>
+          <Text style={styles.tagline}>{t("tagline")}</Text>
         </View>
 
         <View style={styles.form}>
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>{t("email_label")}</Text>
             <TextInput
               style={styles.input}
               value={email}
-              onChangeText={(t) => { setEmail(t); setError(null); }}
+              onChangeText={(val) => { setEmail(val); setError(null); }}
               placeholder="you@example.com"
               placeholderTextColor={Colors.TEXT_MUTED}
               autoCapitalize="none"
@@ -114,11 +129,11 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
+            <Text style={styles.label}>{t("password_label")}</Text>
             <TextInput
               style={styles.input}
               value={password}
-              onChangeText={(t) => { setPassword(t); setError(null); }}
+              onChangeText={(val) => { setPassword(val); setError(null); }}
               placeholder="••••••••"
               placeholderTextColor={Colors.TEXT_MUTED}
               secureTextEntry
@@ -142,7 +157,7 @@ export default function LoginScreen() {
             {authLoading ? (
               <ActivityIndicator color="#000" size="small" />
             ) : (
-              <Text style={styles.btnText}>{isSignUp ? "Create account" : "Sign in"}</Text>
+              <Text style={styles.btnText}>{isSignUp ? t("create_account") : t("sign_in")}</Text>
             )}
           </Pressable>
 
@@ -151,8 +166,8 @@ export default function LoginScreen() {
             onPress={() => { setIsSignUp((v) => !v); setError(null); }}
           >
             <Text style={styles.toggleText}>
-              {isSignUp ? "Already have an account? " : "No account? "}
-              <Text style={styles.toggleLink}>{isSignUp ? "Sign in" : "Create one"}</Text>
+              {isSignUp ? t("already_have_account") : t("no_account")}
+              <Text style={styles.toggleLink}>{isSignUp ? t("sign_in") : t("create_one")}</Text>
             </Text>
           </Pressable>
         </View>

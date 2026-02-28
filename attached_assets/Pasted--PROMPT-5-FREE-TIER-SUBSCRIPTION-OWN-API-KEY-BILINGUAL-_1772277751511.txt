@@ -1,0 +1,270 @@
+==============================
+PROMPT 5 — FREE TIER + SUBSCRIPTION + OWN API KEY + BILINGUAL + ONBOARDING
+Paste this into Replit. Do not change any existing logic unless instructed below.
+==============================
+
+Add a three-tier access system to iAI Clarity on top of everything already built.
+Also add bilingual support (English + Portuguese) and a simple onboarding flow.
+
+THE THREE TIERS:
+1. FREE — 10 messages per month, no payment required
+2. SUBSCRIBED — unlimited messages, $8.99/month (manual payment for now, no Stripe yet)
+3. OWN API KEY — unlimited messages, user provides their own OpenAI API key
+
+---
+
+STEP 1 — DATABASE: ADD TIER TRACKING TO SUPABASE
+
+Run this SQL in the Supabase SQL editor:
+
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS tier TEXT DEFAULT 'free' CHECK (tier IN ('free', 'subscribed', 'own_key'));
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS language TEXT DEFAULT 'en' CHECK (language IN ('en', 'pt'));
+
+CREATE OR REPLACE FUNCTION get_monthly_message_count(p_user_id uuid)
+RETURNS int
+LANGUAGE sql STABLE
+AS $$
+  SELECT COUNT(*)::int
+  FROM usage
+  WHERE user_id = p_user_id
+    AND created_at >= date_trunc('month', NOW());
+$$;
+
+Note: If a "users" table doesn't exist in public schema yet (Supabase auth uses auth.users), create it:
+
+CREATE TABLE IF NOT EXISTS public.users (
+  id UUID PRIMARY KEY REFERENCES auth.users(id),
+  tier TEXT DEFAULT 'free' CHECK (tier IN ('free', 'subscribed', 'own_key')),
+  language TEXT DEFAULT 'en' CHECK (language IN ('en', 'pt')),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger AS $$
+BEGIN
+  INSERT INTO public.users (id)
+  VALUES (NEW.id)
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+---
+
+STEP 2 — BILINGUAL SUPPORT
+
+Create a single translations file at /src/i18n.js with English and Portuguese strings for every piece of UI text in the app. Use this structure:
+
+export const translations = {
+  en: {
+    tagline: "Your thinking, sharpened.",
+    onboarding_1_title: "Dump your thoughts",
+    onboarding_1_body: "Voice or text. No structure needed. Just think out loud.",
+    onboarding_2_title: "Get clarity",
+    onboarding_2_body: "iAI extracts your decisions, surfaces your assumptions, and asks the one question you need to answer.",
+    onboarding_3_title: "Connect your thinking",
+    onboarding_3_body: "Over time, iAI links ideas across sessions. Your past thinking becomes searchable and alive.",
+    get_started: "Get Started",
+    next: "Next",
+    free_messages_left: "free messages left this month",
+    paywall_header: "You've used your 10 free messages",
+    paywall_subtext: "iAI Clarity helps you think clearer, make decisions faster, and connect your thoughts over time.",
+    subscribe_title: "Unlimited thinking",
+    subscribe_price: "$8.99 / month", // shown to non-DK, non-BR users. DK users see 59 DKK, BR users see R$ 29 — set dynamically via locale detection (see STEP 3)
+    subscribe_description: "Unlimited messages. We handle everything.",
+    subscribe_button: "Subscribe",
+    own_key_title: "Bring your own key",
+    own_key_price: "Free to use",
+    own_key_description: "Use your OpenAI API key. You pay OpenAI directly — usually less than $0.50/month.",
+    own_key_button: "Add my key",
+    stay_free_title: "Stay on free",
+    stay_free_price: "10 messages/month",
+    stay_free_description: "Your messages reset on the 1st of each month.",
+    stay_free_button: "Got it",
+    settings_plan: "Your plan",
+    settings_messages: "Messages this month",
+    settings_upgrade: "Upgrade to {price}/month", // replace {price} with detected priceString at runtime
+    settings_api_key_label: "Your OpenAI API Key (optional)",
+    settings_api_key_note: "If provided, your key will be used instead of the default. We never store it on our servers.",
+    settings_save: "Save",
+    settings_language: "Language",
+    payment_modal_title: "How to subscribe",
+    payment_modal_denmark: "Send 59 DKK to MobilePay 7567HP with the note 'iAI Clarity', then email hello@get-iai.com with your account email. We'll activate your subscription within 24 hours.",
+    payment_modal_brazil: "Send R$ 29 via Pix to hello@get-iai.com with the note 'iAI Clarity'. We'll activate your subscription within 24 hours.",
+    payment_modal_other: "Send payment via Zelle or bank transfer. Email hello@get-iai.com and we'll send you instructions. Activated within 24 hours.",
+    payment_modal_close: "Got it",
+    payment_tab_denmark: "Denmark",
+    payment_tab_brazil: "Brazil",
+    payment_tab_other: "Other",
+  },
+  pt: {
+    tagline: "Seu pensamento, afiado.",
+    onboarding_1_title: "Despeje seus pensamentos",
+    onboarding_1_body: "Voz ou texto. Sem estrutura necessária. Apenas pense em voz alta.",
+    onboarding_2_title: "Ganhe clareza",
+    onboarding_2_body: "O iAI extrai suas decisões, revela suas suposições e faz a única pergunta que você precisa responder.",
+    onboarding_3_title: "Conecte seu pensamento",
+    onboarding_3_body: "Com o tempo, o iAI liga ideias entre sessões. Seu pensamento passado se torna pesquisável e vivo.",
+    get_started: "Começar",
+    next: "Próximo",
+    free_messages_left: "mensagens gratuitas restantes este mês",
+    paywall_header: "Você usou suas 10 mensagens gratuitas",
+    paywall_subtext: "O iAI Clarity ajuda você a pensar com mais clareza, tomar decisões mais rápido e conectar seus pensamentos ao longo do tempo.",
+    subscribe_title: "Pensamento ilimitado",
+    subscribe_price: "R$ 29 / mês",
+    subscribe_description: "Mensagens ilimitadas. Cuidamos de tudo.",
+    subscribe_button: "Assinar",
+    own_key_title: "Use sua própria chave",
+    own_key_price: "Gratuito para usar",
+    own_key_description: "Use sua chave da API da OpenAI. Você paga diretamente — geralmente menos de $0.50/mês.",
+    own_key_button: "Adicionar minha chave",
+    stay_free_title: "Continuar grátis",
+    stay_free_price: "10 mensagens/mês",
+    stay_free_description: "Suas mensagens reiniciam no dia 1 de cada mês.",
+    stay_free_button: "Entendi",
+    settings_plan: "Seu plano",
+    settings_messages: "Mensagens este mês",
+    settings_upgrade: "Upgrade para {price}/mês", // replace {price} with detected priceString at runtime
+    settings_api_key_label: "Sua chave da API da OpenAI (opcional)",
+    settings_api_key_note: "Se fornecida, sua chave será usada em vez do padrão. Nunca armazenamos no nosso servidor.",
+    settings_save: "Salvar",
+    settings_language: "Idioma",
+    payment_modal_title: "Como assinar",
+    payment_modal_brazil: "Envie R$ 29 via Pix para hello@get-iai.com com a nota 'iAI Clarity'. Ativaremos sua assinatura em até 24 horas.",
+    payment_modal_denmark: "Envie 59 DKK para MobilePay 7567HP com a nota 'iAI Clarity', depois envie um email para hello@get-iai.com com o email da sua conta. Ativaremos em até 24 horas.",
+    payment_modal_other: "Envie o pagamento via transferência bancária. Escreva para hello@get-iai.com e enviaremos as instruções. Ativado em até 24 horas.",
+    payment_modal_close: "Entendi",
+    payment_tab_denmark: "Dinamarca",
+    payment_tab_brazil: "Brasil",
+    payment_tab_other: "Outro",
+  }
+};
+
+export function t(key, language = 'en') {
+  return translations[language]?.[key] || translations['en'][key] || key;
+}
+
+Use the t() function throughout the entire app for every visible string. Never hardcode UI text.
+
+---
+
+STEP 3 — LANGUAGE DETECTION + OVERRIDE
+
+On app launch, detect the device language AND region using expo-localization:
+- If device locale starts with 'pt': set language to 'pt'
+- Otherwise: set language to 'en'
+
+Also detect the local price to display based on device locale:
+- Locale is 'da' OR region is 'DK': show price as "59 DKK / month" (and "59 DKK / måned" in any Danish context)
+- Locale starts with 'pt' OR region is 'BR': show price as "R$ 29 / mês"
+- All others: show price as "$8.99 / month"
+
+Store this detected price string in a priceString variable and use it wherever the subscription price is displayed — paywall card, settings upgrade button, payment modal title. Never hardcode the price in the UI directly.
+- If device language starts with 'pt': set language to 'pt'
+- Otherwise: set language to 'en'
+
+Store the language preference in AsyncStorage as 'user_language'.
+If a stored preference already exists, use that instead of device detection.
+
+After login, sync the language preference to the backend via PATCH /me/language with body { "language": "pt" or "en" }.
+
+In Settings, add a language toggle:
+- Show two buttons: "English" and "Português"
+- Switching immediately re-renders the entire app in the selected language
+- Saves to AsyncStorage and calls PATCH /me/language
+
+---
+
+STEP 4 — ONBOARDING FLOW
+
+Create an OnboardingScreen that shows 3 slides the very first time the app is opened, before login. Store a flag 'onboarding_complete' in AsyncStorage. If flag exists, skip directly to Login.
+
+Slide 1: onboarding_1_title + onboarding_1_body. Use a simple icon: thought bubble or brain.
+Slide 2: onboarding_2_title + onboarding_2_body. Use a simple icon: lightbulb.
+Slide 3: onboarding_3_title + onboarding_3_body. Use a simple icon: connected nodes or link.
+
+Navigation: swipeable. Show "Next" button on slides 1-2. Show "Get Started" button on slide 3 which navigates to Login and sets 'onboarding_complete' in AsyncStorage.
+Show dot indicators at the bottom showing which slide the user is on.
+Style: dark background, minimal, consistent with existing iAI Clarity design.
+All text uses t() based on detected language.
+
+---
+
+STEP 5 — BACKEND: ENFORCE TIER LIMITS
+
+In the POST /chat route, before calling OpenAI, add this check:
+
+1. Get the authenticated user's ID from the Supabase token
+2. Query public.users to get their tier
+3. If tier is 'own_key': check that X-User-Api-Key header is present. If not, return 403 with message "Please add your OpenAI API key in Settings."
+4. If tier is 'free':
+   a. Call get_monthly_message_count() for this user
+   b. If count >= 10, return 402 with JSON: { "error": "limit_reached" }
+   c. If count < 10, continue normally
+5. If tier is 'subscribed': continue normally, use server OPENAI_API_KEY, use gpt-4o-mini
+
+Add a GET /me route that returns:
+{
+  "tier": "free" | "subscribed" | "own_key",
+  "messages_this_month": number,
+  "free_limit": 10,
+  "language": "en" | "pt"
+}
+
+Add a PATCH /me/tier route: accepts { "tier": "own_key" }, updates public.users.
+Add a PATCH /me/language route: accepts { "language": "en" | "pt" }, updates public.users.
+
+---
+
+STEP 6 — FRONTEND: PAYWALL SCREEN
+
+Create PaywallScreen using t() for all text.
+
+Header: t('paywall_header')
+Subtext: t('paywall_subtext')
+
+Three cards: Subscribe, Own Key, Stay Free — as described in THE THREE TIERS above.
+
+SUBSCRIBE card button opens a modal with three tabs:
+- Tab 1: t('payment_tab_denmark') — shows t('payment_modal_denmark')
+- Tab 2: t('payment_tab_brazil') — shows t('payment_modal_brazil')
+- Tab 3: t('payment_tab_other') — shows t('payment_modal_other')
+Close button: t('payment_modal_close')
+
+When backend returns 402 with "limit_reached": navigate to PaywallScreen instead of showing an error.
+
+---
+
+STEP 7 — FRONTEND: SETTINGS SCREEN UPDATE
+
+Update Settings screen to show:
+1. Current plan label using t('settings_plan'): Free / Subscribed / Own API Key
+2. Messages used this month (only if tier is 'free'): "7 / 10 — X t('free_messages_left')"
+3. Language toggle: "English" | "Português" — switches app language immediately
+4. API key input field — when saved, calls PATCH /me/tier with { "tier": "own_key" }
+5. Upgrade button using t('settings_upgrade') — opens same payment modal as paywall
+
+---
+
+STEP 8 — MODEL LOGIC
+
+In the POST /chat route:
+- All tiers: use gpt-4o-mini
+- If X-User-Api-Key header present: use that key for OpenAI calls
+- Otherwise: use server OPENAI_API_KEY
+- Never use gpt-4o unless added as explicit premium feature later
+- All embedding calls (text-embedding-3-small) always use server key
+
+---
+
+CONSTRAINTS:
+- Do not integrate Stripe or any automated payment provider
+- Do not break any existing chat, session, semantic memory, or auth logic
+- All new backend routes must verify the Supabase auth token before responding
+- If public.users row doesn't exist for a user, default to tier='free' and language='en'
+- Use t() for every visible string — no hardcoded UI text anywhere in the app

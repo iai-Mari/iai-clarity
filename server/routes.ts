@@ -62,7 +62,103 @@ async function getSemanticContext(userId: string, queryEmbedding: number[]): Pro
   }
 }
 
+async function ensurePublicUser(userId: string): Promise<void> {
+  const { data } = await supabaseAdmin.from("users").select("id").eq("id", userId).single();
+  if (!data) {
+    await supabaseAdmin.from("users").insert({ id: userId });
+  }
+}
+
+async function getUserProfile(userId: string) {
+  await ensurePublicUser(userId);
+  const { data } = await supabaseAdmin.from("users").select("tier, language, name").eq("id", userId).single();
+  return data ?? { tier: "free", language: "en", name: "" };
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  app.get("/api/me", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const profile = await getUserProfile(userId);
+
+      const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(userId);
+
+      const { data: countData } = await supabaseAdmin.rpc("get_monthly_message_count", { p_user_id: userId });
+
+      return res.json({
+        tier: profile.tier,
+        language: profile.language,
+        name: profile.name ?? "",
+        email: authUser?.user?.email ?? "",
+        messages_this_month: countData ?? 0,
+        free_limit: 10,
+      });
+    } catch (err: any) {
+      console.error("GET /me error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.patch("/api/me/language", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { language } = req.body;
+      if (!language || !["en", "pt"].includes(language)) {
+        return res.status(400).json({ error: "Invalid language. Must be 'en' or 'pt'." });
+      }
+      await ensurePublicUser(userId);
+      await supabaseAdmin.from("users").update({ language }).eq("id", userId);
+      return res.json({ language });
+    } catch (err: any) {
+      console.error("PATCH /me/language error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.patch("/api/me/tier", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { tier } = req.body;
+      if (!tier || !["free", "own_key", "subscribed"].includes(tier)) {
+        return res.status(400).json({ error: "Invalid tier." });
+      }
+      await ensurePublicUser(userId);
+      await supabaseAdmin.from("users").update({ tier }).eq("id", userId);
+      return res.json({ tier });
+    } catch (err: any) {
+      console.error("PATCH /me/tier error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.patch("/api/me/profile", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { name } = req.body;
+      if (typeof name !== "string") {
+        return res.status(400).json({ error: "Name must be a string." });
+      }
+      await ensurePublicUser(userId);
+      await supabaseAdmin.from("users").update({ name: name.trim() }).eq("id", userId);
+      return res.json({ name: name.trim() });
+    } catch (err: any) {
+      console.error("PATCH /me/profile error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   app.post("/api/chat", async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);
@@ -70,6 +166,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!message?.trim()) {
         return res.status(400).json({ error: "Message is required" });
+      }
+
+      const profile = await getUserProfile(userId);
+
+      if (profile.tier === "free") {
+        const { data: countData } = await supabaseAdmin.rpc("get_monthly_message_count", { p_user_id: userId });
+        const count = countData ?? 0;
+        if (count >= 10) {
+          return res.status(402).json({ error: "limit_reached" });
+        }
+      }
+
+      let aiClient = openai;
+      if (profile.tier === "own_key") {
+        const userApiKey = req.headers["x-user-api-key"] as string;
+        if (!userApiKey) {
+          return res.status(403).json({ error: "Please add your OpenAI API key in Settings." });
+        }
+        aiClient = new OpenAI({ apiKey: userApiKey });
       }
 
       const { count } = await supabaseAdmin
@@ -121,8 +236,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       messages.push({ role: "user", content: message });
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-5.2",
+      const chatClient = profile.tier === "own_key" ? aiClient : openai;
+      const completion = await chatClient.chat.completions.create({
+        model: profile.tier === "own_key" ? "gpt-4o-mini" : "gpt-5.2",
         messages,
         response_format: { type: "json_object" },
         max_completion_tokens: 8192,

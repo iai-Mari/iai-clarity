@@ -18,7 +18,9 @@ import { Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { Audio } from "expo-av";
 import * as FileSystem from "expo-file-system/legacy";
+import * as SecureStore from "expo-secure-store";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import { sendMessage, transcribeAudio, ChatResponse } from "@/lib/api";
 import Colors from "@/constants/colors";
 
@@ -43,7 +45,7 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-function AIBubble({ text, question, topic, connectedThoughts }: { text: string; question?: string; topic?: string; connectedThoughts?: string[] }) {
+function AIBubble({ text, question, topic, connectedThoughts, connectedLabel }: { text: string; question?: string; topic?: string; connectedThoughts?: string[]; connectedLabel: string }) {
   return (
     <Animated.View entering={FadeInDown.duration(300)} style={styles.aiBubbleWrap}>
       {topic ? (
@@ -60,7 +62,7 @@ function AIBubble({ text, question, topic, connectedThoughts }: { text: string; 
       ) : null}
       {connectedThoughts && connectedThoughts.length > 0 ? (
         <View style={styles.connectedWrap}>
-          <Text style={styles.connectedLabel}>Connected to your past thinking</Text>
+          <Text style={styles.connectedLabel}>{connectedLabel}</Text>
           {connectedThoughts.map((thought, i) => (
             <View key={i} style={styles.connectedPill}>
               <Text style={styles.connectedPillText}>{thought}</Text>
@@ -72,11 +74,11 @@ function AIBubble({ text, question, topic, connectedThoughts }: { text: string; 
   );
 }
 
-function TypingIndicator() {
+function TypingIndicator({ label }: { label: string }) {
   return (
     <Animated.View entering={FadeInDown.duration(200)} style={[styles.typingWrap, { transform: [{ scaleY: -1 }] }]}>
       <ActivityIndicator size="small" color={Colors.ACCENT} />
-      <Text style={styles.typingText}>Thinking...</Text>
+      <Text style={styles.typingText}>{label}</Text>
     </Animated.View>
   );
 }
@@ -84,6 +86,7 @@ function TypingIndicator() {
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const { session, signOut } = useAuth();
+  const { t } = useLocale();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -134,7 +137,7 @@ export default function ChatScreen() {
         if (text.trim()) setInput((prev) => (prev ? prev + " " + text.trim() : text.trim()));
       } catch (err: any) {
         console.error("Transcription failed:", err);
-        Alert.alert("Transcription error", err.message || "Could not transcribe audio.");
+        Alert.alert("Error", err.message || t("transcription_error"));
       } finally {
         setTranscribing(false);
       }
@@ -142,7 +145,7 @@ export default function ChatScreen() {
       try {
         const permission = await Audio.requestPermissionsAsync();
         if (!permission.granted) {
-          Alert.alert("Microphone access", "Please allow microphone access to use voice input.");
+          Alert.alert("Microphone", t("mic_access"));
           return;
         }
         await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
@@ -176,7 +179,7 @@ export default function ChatScreen() {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       } catch (err) {
         console.error("Failed to start recording:", err);
-        Alert.alert("Error", "Could not start recording.");
+        Alert.alert("Error", t("recording_error"));
       }
     }
   }, [isRecording]);
@@ -197,7 +200,12 @@ export default function ChatScreen() {
     setMessages((prev) => [userMsg, ...prev]);
 
     try {
-      const res: ChatResponse = await sendMessage(text);
+      let userApiKey: string | undefined;
+      if (Platform.OS !== "web") {
+        const key = await SecureStore.getItemAsync("openai_api_key");
+        if (key) userApiKey = key;
+      }
+      const res: ChatResponse = await sendMessage(text, userApiKey);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       const aiMsg: Message = {
         id: Date.now().toString() + "_ai",
@@ -209,6 +217,10 @@ export default function ChatScreen() {
       };
       setMessages((prev) => [aiMsg, ...prev]);
     } catch (err: any) {
+      if (err.status === 402) {
+        router.push("/paywall");
+        return;
+      }
       const errMsg: Message = {
         id: Date.now().toString() + "_err",
         role: "ai",
@@ -221,12 +233,13 @@ export default function ChatScreen() {
     }
   }, [input, sending]);
 
+  const connectedLabel = t("connected_past");
   const renderItem = useCallback(({ item }: { item: Message }) => {
     if (item.role === "user") return <UserBubble text={item.text} />;
-    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} />;
-  }, []);
+    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} connectedLabel={connectedLabel} />;
+  }, [connectedLabel]);
 
-  const ListHeader = sending ? <TypingIndicator /> : null;
+  const ListHeader = sending ? <TypingIndicator label={t("thinking")} /> : null;
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 
@@ -237,12 +250,12 @@ export default function ChatScreen() {
       keyboardVerticalOffset={0}
     >
       <View style={styles.topBar}>
-        <View style={styles.topLeft}>
+        <Pressable style={styles.topLeft} onPress={() => router.push("/profile")}>
           <View style={styles.logoRowSmall}>
             <Text style={styles.brandLogoSmall}>iAI</Text>
             <Text style={styles.brandTMSmall}>{"\u2122"}</Text>
           </View>
-        </View>
+        </Pressable>
         <View style={styles.topActions}>
           <Pressable
             style={styles.iconBtn}
@@ -250,23 +263,14 @@ export default function ChatScreen() {
           >
             <Feather name="clock" size={18} color={Colors.TEXT_SECONDARY} />
           </Pressable>
-          <Pressable
-            style={styles.iconBtn}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              signOut();
-            }}
-          >
-            <Feather name="log-out" size={18} color={Colors.TEXT_SECONDARY} />
-          </Pressable>
         </View>
       </View>
 
       {messages.length === 0 && !sending ? (
         <Animated.View entering={FadeInUp.duration(500)} style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>Clear your mind.</Text>
+          <Text style={styles.emptyTitle}>{t("clear_mind")}</Text>
           <Text style={styles.emptySubtitle}>
-            Write whatever is tangled in your thoughts.{"\n"}No comfort — just clarity.
+            {t("clear_mind_sub")}
           </Text>
         </Animated.View>
       ) : (
@@ -314,7 +318,7 @@ export default function ChatScreen() {
             style={styles.textInput}
             value={input}
             onChangeText={setInput}
-            placeholder={isRecording ? "Listening..." : transcribing ? "Transcribing..." : "What's on your mind?"}
+            placeholder={isRecording ? t("listening") : transcribing ? t("transcribing") : t("whats_on_mind")}
             placeholderTextColor={isRecording ? Colors.ACCENT : Colors.TEXT_MUTED}
             multiline
             maxLength={3000}

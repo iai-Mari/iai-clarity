@@ -24,6 +24,15 @@ export interface RecapSession {
   created_at: string;
 }
 
+export interface UserProfile {
+  tier: "free" | "subscribed" | "own_key";
+  language: string;
+  name: string;
+  email: string;
+  messages_this_month: number;
+  free_limit: number;
+}
+
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) throw new Error("Not authenticated");
@@ -33,8 +42,11 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   };
 }
 
-export async function sendMessage(userMessage: string): Promise<ChatResponse> {
+export async function sendMessage(userMessage: string, userApiKey?: string): Promise<ChatResponse> {
   const headers = await getAuthHeaders();
+  if (userApiKey) {
+    headers["X-User-Api-Key"] = userApiKey;
+  }
   const baseUrl = getApiUrl();
   const url = new URL("/api/chat", baseUrl);
 
@@ -46,6 +58,9 @@ export async function sendMessage(userMessage: string): Promise<ChatResponse> {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    if (res.status === 402) {
+      throw Object.assign(new Error(err.error || "limit_reached"), { status: 402 });
+    }
     throw new Error(err.error || `Request failed: ${res.status}`);
   }
 
@@ -86,4 +101,57 @@ export async function fetchRecap(topic?: string): Promise<RecapSession[]> {
   }
 
   return res.json();
+}
+
+export async function fetchProfile(): Promise<UserProfile> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/me", baseUrl);
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
+export async function updateLanguage(language: string): Promise<void> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/me/language", baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ language }),
+  });
+  if (!res.ok) throw new Error("Failed to update language");
+}
+
+export async function updateTier(tier: string): Promise<void> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/me/tier", baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ tier }),
+  });
+  if (!res.ok) throw new Error("Failed to update tier");
+}
+
+export async function updateProfileName(name: string): Promise<void> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/me/profile", baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error("Failed to update profile");
 }

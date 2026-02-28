@@ -5,42 +5,48 @@ An AI thinking companion with memory. The AI does NOT motivate or comfort — it
 ## Architecture
 
 - **Backend**: Node.js + Express (TypeScript), port 5000
-- **Frontend**: React Native + Expo Router, port 8081
+- **Frontend**: React Native + Expo Router, port 8082
 - **Database/Auth**: Supabase (Postgres + email/password auth + pgvector)
-- **AI**: OpenAI GPT-5.2 via Replit AI Integrations (no own API key needed)
+- **AI**: OpenAI GPT-5.2 via Replit AI Integrations (own_key tier uses gpt-4o-mini)
 - **Speech-to-Text**: OpenAI gpt-4o-mini-transcribe via backend
 
 ## Project Structure
 
 ```
 app/
-  _layout.tsx        # Root layout: fonts, providers, auth
-  index.tsx          # Login screen (Supabase email/password auth)
+  _layout.tsx        # Root layout: fonts, providers (LocaleProvider, AuthProvider)
+  index.tsx          # Login screen (checks onboarding first)
+  onboarding.tsx     # 3-slide onboarding flow (first launch only)
   chat.tsx           # Chat screen (main thinking interface + voice input)
   recap.tsx          # Session history with topic filtering
+  profile.tsx        # Profile/settings (name, email, plan, language, API key)
+  paywall.tsx        # Paywall screen (shown when free limit reached)
 
 lib/
   supabase.ts        # Supabase client (anon key, AsyncStorage sessions)
   auth-context.tsx   # Auth context/provider
-  api.ts             # API calls to backend (chat, recap, transcribe)
+  locale-context.tsx # Language/locale context (EN/PT detection, priceString)
+  i18n.ts            # All UI translations (English + Portuguese)
+  api.ts             # API calls to backend (chat, recap, transcribe, profile)
   query-client.ts    # React Query client + apiRequest helper
 
 server/
-  index.ts           # Express server setup (CORS, body parsing, logging)
-  routes.ts          # /api/chat, /api/recap, /api/transcribe routes
+  index.ts           # Express server setup (CORS, body parsing 25mb, logging)
+  routes.ts          # /api/chat, /api/recap, /api/transcribe, /api/me routes
   supabase.ts        # Supabase admin client + JWT verification
   replit_integrations/audio/  # Audio processing (format detection, ffmpeg, Whisper STT)
 
 constants/
   colors.ts          # Dark theme color palette
 
-supabase-schema.sql  # SQL to run in Supabase dashboard (sessions table)
+supabase-schema.sql    # SQL for sessions table
+supabase-schema-v2.sql # SQL for public.users (tier, language, name), triggers, monthly count
 ```
 
 ## Setup
 
 ### 1. Supabase Database
-Run `supabase-schema.sql` in your Supabase project's SQL Editor.
+Run `supabase-schema.sql` then `supabase-schema-v2.sql` in your Supabase project's SQL Editor.
 
 For semantic memory, also run:
 ```sql
@@ -64,32 +70,54 @@ Frontend env vars (passed via Start Frontend workflow command):
 ## Workflows
 
 - **Start Backend**: `npm run server:dev` — Express API server
-- **Start Frontend**: Expo dev server with SUPABASE env vars injected inline
+- **Start Frontend**: Expo dev server with SUPABASE env vars injected inline (port 8082)
 
 ## API Routes
 
 ### POST /api/chat
 - Auth: Bearer token (Supabase JWT)
 - Body: `{ message: string }`
+- Headers: `X-User-Api-Key` (optional, for own_key tier)
 - Returns: `{ topic, summary, decisions[], assumptions[], next_question, response_text, connected_thoughts[] }`
+- Tier enforcement: free = 10/month (402 on limit), own_key requires API key header, subscribed = unlimited
 - Generates embeddings for semantic memory after each message
 
 ### POST /api/transcribe
 - Auth: Bearer token (Supabase JWT)
-- Body: `{ audio: string }` (base64-encoded audio)
+- Body: `{ audio: string }` (base64-encoded audio, low bitrate 32kbps)
 - Returns: `{ text: string }` (transcribed text)
-- Auto-detects audio format (WAV, MP3, WebM, M4A, OGG), converts via ffmpeg
 
 ### GET /api/recap
 - Auth: Bearer token (Supabase JWT)
 - Query: `?topic=string` (optional filter)
 - Returns: last 20 sessions ordered by date
 
+### GET /api/me
+- Auth: Bearer token
+- Returns: `{ tier, language, name, email, messages_this_month, free_limit }`
+
+### PATCH /api/me/language
+- Auth: Bearer token
+- Body: `{ language: "en" | "pt" }`
+
+### PATCH /api/me/tier
+- Auth: Bearer token
+- Body: `{ tier: "free" | "own_key" }`
+
+### PATCH /api/me/profile
+- Auth: Bearer token
+- Body: `{ name: string }`
+
 ## Features
 
-- **Semantic Memory**: Messages are embedded with text-embedding-3-small. After 3+ sessions, semantically similar past thinking is injected into AI context. Connected thoughts shown in UI.
-- **Voice Input**: Tap mic icon to record, tap again to stop. Audio is sent to backend, transcribed via Whisper, and fills the text input for review before sending.
-- **iAI™ Branding**: Bold "iAI" with superscript TM inside a rounded-edge container with subtle 3D emboss effect.
+- **Three-Tier Access**: Free (10 msgs/month), Subscribed (unlimited, manual payment), Own API Key (unlimited, user's key)
+- **Bilingual**: English and Portuguese. Language detected from device, overridable in profile.
+- **Onboarding**: 3-slide intro shown on first launch, before login.
+- **Profile Page**: Accessible by tapping iAI logo. Shows email, editable name, plan info, language toggle, API key input, upgrade button, sign out.
+- **Paywall**: Shown when free limit hit (402 from backend). Three cards: Subscribe, BYOK, Stay Free. Subscribe opens payment modal with Denmark/Brazil/Other tabs.
+- **Semantic Memory**: Messages embedded with text-embedding-3-small. After 3+ sessions, semantically similar past thinking injected into AI context.
+- **Voice Input**: Tap mic to record (16kHz mono 32kbps), tap again to stop. Transcribed via Whisper.
+- **iAI™ Branding**: Bold "iAI" with superscript TM, 3D emboss container. Logo in chat navigates to profile.
 
 ## Design
 
@@ -106,4 +134,6 @@ Sessions stored in Supabase with RLS — users only see their own data.
 - `expo-haptics` — Haptic feedback
 - `expo-av` — Audio recording (deprecated but functional in SDK 54)
 - `expo-file-system` — Read recorded audio as base64
+- `expo-localization` — Device language/region detection
+- `expo-secure-store` — Secure storage for user API key
 - `openai` — OpenAI API client (via Replit AI Integrations)

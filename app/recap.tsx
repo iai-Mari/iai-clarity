@@ -18,6 +18,7 @@ import { Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { fetchRecap, RecapSession } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
 
 function formatDate(dateStr: string): string {
@@ -25,7 +26,7 @@ function formatDate(dateStr: string): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-function SessionCard({ session, index }: { session: RecapSession; index: number }) {
+function SessionCard({ session, index, t }: { session: RecapSession; index: number; t: (key: string) => string }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -63,14 +64,14 @@ function SessionCard({ session, index }: { session: RecapSession; index: number 
           <View style={styles.expandedContent}>
             {session.user_message ? (
               <View style={styles.section}>
-                <Text style={styles.sectionLabel}>You wrote</Text>
+                <Text style={styles.sectionLabel}>{t("you_wrote")}</Text>
                 <Text style={styles.sectionBody}>{session.user_message}</Text>
               </View>
             ) : null}
 
             {session.extracted_decisions?.length > 0 ? (
               <View style={styles.section}>
-                <Text style={styles.sectionLabel}>Decisions</Text>
+                <Text style={styles.sectionLabel}>{t("decisions")}</Text>
                 {session.extracted_decisions.map((d, i) => (
                   <View key={i} style={styles.listRow}>
                     <View style={styles.dot} />
@@ -82,7 +83,7 @@ function SessionCard({ session, index }: { session: RecapSession; index: number 
 
             {session.assumptions?.length > 0 ? (
               <View style={styles.section}>
-                <Text style={styles.sectionLabel}>Assumptions</Text>
+                <Text style={styles.sectionLabel}>{t("assumptions_label")}</Text>
                 {session.assumptions.map((a, i) => (
                   <View key={i} style={styles.listRow}>
                     <View style={[styles.dot, { backgroundColor: Colors.TEXT_SECONDARY }]} />
@@ -108,6 +109,7 @@ function SessionCard({ session, index }: { session: RecapSession; index: number 
 export default function RecapScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
+  const { t } = useLocale();
   const [topicFilter, setTopicFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -140,7 +142,7 @@ export default function RecapScreen() {
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
           <Feather name="arrow-left" size={20} color={Colors.TEXT_SECONDARY} />
         </Pressable>
-        <Text style={styles.headerTitle}>Sessions</Text>
+        <Text style={styles.headerTitle}>{t("sessions_title")}</Text>
         <View style={{ width: 36 }} />
       </View>
 
@@ -151,7 +153,7 @@ export default function RecapScreen() {
             style={styles.searchInput}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Filter by topic..."
+            placeholder={t("filter_topic")}
             placeholderTextColor={Colors.TEXT_MUTED}
             returnKeyType="search"
             onSubmitEditing={handleSearch}
@@ -183,16 +185,16 @@ export default function RecapScreen() {
       ) : isError ? (
         <View style={styles.centered}>
           <Feather name="alert-circle" size={28} color={Colors.TEXT_MUTED} />
-          <Text style={styles.errorMsg}>Could not load sessions.</Text>
+          <Text style={styles.errorMsg}>{t("could_not_load")}</Text>
           <Pressable style={styles.retryBtn} onPress={() => refetch()}>
-            <Text style={styles.retryText}>Retry</Text>
+            <Text style={styles.retryText}>{t("retry")}</Text>
           </Pressable>
         </View>
       ) : (
         <FlatList
           data={sessions}
           keyExtractor={(item) => item.id}
-          renderItem={({ item, index }) => <SessionCard session={item} index={index} />}
+          renderItem={({ item, index }) => <SessionCard session={item} index={index} t={t} />}
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 16) },
@@ -209,7 +211,7 @@ export default function RecapScreen() {
             <View style={styles.centered}>
               <Feather name="layers" size={28} color={Colors.TEXT_MUTED} />
               <Text style={styles.emptyMsg}>
-                {topicFilter ? "No sessions for this topic." : "No sessions yet.\nStart thinking."}
+                {topicFilter ? t("no_sessions_topic") : t("no_sessions")}
               </Text>
             </View>
           }
