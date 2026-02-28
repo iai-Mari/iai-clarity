@@ -1,0 +1,440 @@
+import React, { useState, useCallback } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Platform,
+  TextInput,
+  ActivityIndicator,
+  RefreshControl,
+} from "react-native";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQuery } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
+import { Feather } from "@expo/vector-icons";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { fetchRecap, RecapSession } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import Colors from "@/constants/colors";
+
+function formatDate(dateStr: string): string {
+  const date = new Date(dateStr);
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function SessionCard({ session, index }: { session: RecapSession; index: number }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Animated.View entering={FadeInDown.duration(300).delay(index * 50)}>
+      <Pressable
+        style={[styles.card, expanded && styles.cardExpanded]}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setExpanded((v) => !v);
+        }}
+      >
+        <View style={styles.cardHeader}>
+          <View style={styles.cardMeta}>
+            {session.topic ? (
+              <View style={styles.topicChip}>
+                <Text style={styles.topicText}>{session.topic}</Text>
+              </View>
+            ) : null}
+            <Text style={styles.dateText}>{formatDate(session.created_at)}</Text>
+          </View>
+          <Feather
+            name={expanded ? "chevron-up" : "chevron-down"}
+            size={16}
+            color={Colors.TEXT_MUTED}
+          />
+        </View>
+
+        {session.summary ? (
+          <Text style={styles.summaryText} numberOfLines={expanded ? undefined : 3}>
+            {session.summary}
+          </Text>
+        ) : null}
+
+        {expanded && (
+          <View style={styles.expandedContent}>
+            {session.user_message ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionLabel}>You wrote</Text>
+                <Text style={styles.sectionBody}>{session.user_message}</Text>
+              </View>
+            ) : null}
+
+            {session.extracted_decisions?.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionLabel}>Decisions</Text>
+                {session.extracted_decisions.map((d, i) => (
+                  <View key={i} style={styles.listRow}>
+                    <View style={styles.dot} />
+                    <Text style={styles.sectionBody}>{d}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {session.assumptions?.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionLabel}>Assumptions</Text>
+                {session.assumptions.map((a, i) => (
+                  <View key={i} style={styles.listRow}>
+                    <View style={[styles.dot, { backgroundColor: Colors.TEXT_SECONDARY }]} />
+                    <Text style={styles.sectionBody}>{a}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {session.next_question ? (
+              <View style={styles.questionBox}>
+                <View style={styles.questionLine} />
+                <Text style={styles.questionText}>{session.next_question}</Text>
+              </View>
+            ) : null}
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+export default function RecapScreen() {
+  const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  const [topicFilter, setTopicFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const {
+    data: sessions,
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useQuery({
+    queryKey: ["/api/recap", topicFilter],
+    queryFn: () => fetchRecap(topicFilter || undefined),
+    enabled: !!session,
+  });
+
+  const handleSearch = useCallback(() => {
+    setTopicFilter(searchQuery.trim());
+  }, [searchQuery]);
+
+  const clearFilter = useCallback(() => {
+    setSearchQuery("");
+    setTopicFilter("");
+  }, []);
+
+  const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
+
+  return (
+    <View style={[styles.container, { paddingTop: topPad }]}>
+      <View style={styles.header}>
+        <Pressable style={styles.backBtn} onPress={() => router.back()}>
+          <Feather name="arrow-left" size={20} color={Colors.TEXT_SECONDARY} />
+        </Pressable>
+        <Text style={styles.headerTitle}>Sessions</Text>
+        <View style={{ width: 36 }} />
+      </View>
+
+      <View style={styles.searchRow}>
+        <View style={styles.searchBox}>
+          <Feather name="search" size={15} color={Colors.TEXT_MUTED} />
+          <TextInput
+            style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Filter by topic..."
+            placeholderTextColor={Colors.TEXT_MUTED}
+            returnKeyType="search"
+            onSubmitEditing={handleSearch}
+            autoCapitalize="none"
+          />
+          {searchQuery ? (
+            <Pressable onPress={clearFilter}>
+              <Feather name="x" size={15} color={Colors.TEXT_MUTED} />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
+      {topicFilter ? (
+        <View style={styles.filterRow}>
+          <View style={styles.filterChip}>
+            <Text style={styles.filterChipText}>{topicFilter}</Text>
+            <Pressable onPress={clearFilter}>
+              <Feather name="x" size={12} color={Colors.ACCENT} />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      {isLoading ? (
+        <View style={styles.centered}>
+          <ActivityIndicator color={Colors.ACCENT} />
+        </View>
+      ) : isError ? (
+        <View style={styles.centered}>
+          <Feather name="alert-circle" size={28} color={Colors.TEXT_MUTED} />
+          <Text style={styles.errorMsg}>Could not load sessions.</Text>
+          <Pressable style={styles.retryBtn} onPress={() => refetch()}>
+            <Text style={styles.retryText}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          data={sessions}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item, index }) => <SessionCard session={item} index={index} />}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 16) },
+          ]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={refetch}
+              tintColor={Colors.ACCENT}
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.centered}>
+              <Feather name="layers" size={28} color={Colors.TEXT_MUTED} />
+              <Text style={styles.emptyMsg}>
+                {topicFilter ? "No sessions for this topic." : "No sessions yet.\nStart thinking."}
+              </Text>
+            </View>
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.BACKGROUND,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.BORDER,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
+  headerTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 16,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -0.2,
+  },
+  searchRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.BORDER,
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.SURFACE,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_PRIMARY,
+  },
+  filterRow: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
+    flexDirection: "row",
+  },
+  filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: Colors.ACCENT_DIM,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: "rgba(200,180,255,0.2)",
+  },
+  filterChipText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 12,
+    color: Colors.ACCENT,
+  },
+  listContent: {
+    padding: 16,
+    gap: 10,
+    flexGrow: 1,
+  },
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
+    gap: 12,
+  },
+  emptyMsg: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_SECONDARY,
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  errorMsg: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_SECONDARY,
+    textAlign: "center",
+  },
+  retryBtn: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    backgroundColor: Colors.SURFACE_2,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+  },
+  retryText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+    color: Colors.TEXT_PRIMARY,
+  },
+  card: {
+    backgroundColor: Colors.SURFACE,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+    padding: 16,
+    gap: 10,
+    marginBottom: 10,
+  },
+  cardExpanded: {
+    borderColor: "rgba(200,180,255,0.2)",
+  },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  cardMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
+  },
+  topicChip: {
+    backgroundColor: Colors.ACCENT_DIM,
+    borderRadius: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  topicText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 10,
+    color: Colors.ACCENT,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  dateText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_MUTED,
+  },
+  summaryText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 22,
+  },
+  expandedContent: {
+    gap: 14,
+    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: Colors.BORDER,
+    paddingTop: 14,
+  },
+  section: {
+    gap: 6,
+  },
+  sectionLabel: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: Colors.TEXT_MUTED,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  sectionBody: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_PRIMARY,
+    lineHeight: 21,
+    flex: 1,
+  },
+  listRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    paddingLeft: 2,
+  },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: Colors.ACCENT,
+    marginTop: 8,
+    flexShrink: 0,
+  },
+  questionBox: {
+    flexDirection: "row",
+    gap: 10,
+    backgroundColor: Colors.QUESTION_BG,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: Colors.QUESTION_BORDER,
+  },
+  questionLine: {
+    width: 2,
+    borderRadius: 1,
+    backgroundColor: Colors.ACCENT,
+    flexShrink: 0,
+  },
+  questionText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    color: Colors.ACCENT,
+    lineHeight: 20,
+    flex: 1,
+  },
+});

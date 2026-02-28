@@ -1,0 +1,420 @@
+import React, { useState, useRef, useCallback, useEffect } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  FlatList,
+  StyleSheet,
+  Platform,
+  ActivityIndicator,
+} from "react-native";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import * as Haptics from "expo-haptics";
+import { Feather } from "@expo/vector-icons";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import { useAuth } from "@/lib/auth-context";
+import { sendMessage, ChatResponse } from "@/lib/api";
+import Colors from "@/constants/colors";
+
+type MessageRole = "user" | "ai";
+
+interface Message {
+  id: string;
+  role: MessageRole;
+  text: string;
+  question?: string;
+  topic?: string;
+}
+
+function UserBubble({ text }: { text: string }) {
+  return (
+    <Animated.View entering={FadeInDown.duration(300)} style={styles.userBubbleWrap}>
+      <View style={styles.userBubble}>
+        <Text style={styles.userBubbleText}>{text}</Text>
+      </View>
+    </Animated.View>
+  );
+}
+
+function AIBubble({ text, question, topic }: { text: string; question?: string; topic?: string }) {
+  return (
+    <Animated.View entering={FadeInDown.duration(300)} style={styles.aiBubbleWrap}>
+      {topic ? (
+        <View style={styles.topicChip}>
+          <Text style={styles.topicText}>{topic}</Text>
+        </View>
+      ) : null}
+      <Text style={styles.aiBubbleText}>{text}</Text>
+      {question ? (
+        <View style={styles.questionBox}>
+          <View style={styles.questionLine} />
+          <Text style={styles.questionText}>{question}</Text>
+        </View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+function TypingIndicator() {
+  return (
+    <Animated.View entering={FadeInDown.duration(200)} style={styles.typingWrap}>
+      <ActivityIndicator size="small" color={Colors.ACCENT} />
+      <Text style={styles.typingText}>Thinking...</Text>
+    </Animated.View>
+  );
+}
+
+export default function ChatScreen() {
+  const insets = useSafeAreaInsets();
+  const { session, signOut } = useAuth();
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const flatListRef = useRef<FlatList>(null);
+
+  useEffect(() => {
+    if (!session) router.replace("/");
+  }, [session]);
+
+  const handleSend = useCallback(async () => {
+    const text = input.trim();
+    if (!text || sending) return;
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setInput("");
+    setSending(true);
+
+    const userMsg: Message = {
+      id: Date.now().toString() + "_user",
+      role: "user",
+      text,
+    };
+    setMessages((prev) => [userMsg, ...prev]);
+
+    try {
+      const res: ChatResponse = await sendMessage(text);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const aiMsg: Message = {
+        id: Date.now().toString() + "_ai",
+        role: "ai",
+        text: res.response_text,
+        question: res.next_question,
+        topic: res.topic,
+      };
+      setMessages((prev) => [aiMsg, ...prev]);
+    } catch (err: any) {
+      const errMsg: Message = {
+        id: Date.now().toString() + "_err",
+        role: "ai",
+        text: err.message || "Something went wrong. Try again.",
+      };
+      setMessages((prev) => [errMsg, ...prev]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setSending(false);
+    }
+  }, [input, sending]);
+
+  const renderItem = useCallback(({ item }: { item: Message }) => {
+    if (item.role === "user") return <UserBubble text={item.text} />;
+    return <AIBubble text={item.text} question={item.question} topic={item.topic} />;
+  }, []);
+
+  const ListHeader = sending ? <TypingIndicator /> : null;
+
+  const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.container, { paddingTop: topPad }]}
+      behavior="padding"
+      keyboardVerticalOffset={0}
+    >
+      <View style={styles.topBar}>
+        <View style={styles.topLeft}>
+          <View style={styles.logoSmall}>
+            <View style={styles.logoInnerSmall} />
+          </View>
+          <Text style={styles.topTitle}>iAI Clarity</Text>
+        </View>
+        <View style={styles.topActions}>
+          <Pressable
+            style={styles.iconBtn}
+            onPress={() => router.push("/recap")}
+          >
+            <Feather name="clock" size={18} color={Colors.TEXT_SECONDARY} />
+          </Pressable>
+          <Pressable
+            style={styles.iconBtn}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              signOut();
+            }}
+          >
+            <Feather name="log-out" size={18} color={Colors.TEXT_SECONDARY} />
+          </Pressable>
+        </View>
+      </View>
+
+      <FlatList
+        ref={flatListRef}
+        data={messages}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id}
+        inverted
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={ListHeader}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        ListEmptyComponent={
+          <Animated.View entering={FadeInUp.duration(500)} style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>Clear your mind.</Text>
+            <Text style={styles.emptySubtitle}>
+              Write whatever is tangled in your thoughts.{"\n"}No comfort — just clarity.
+            </Text>
+          </Animated.View>
+        }
+      />
+
+      <View
+        style={[
+          styles.inputArea,
+          { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 12) },
+        ]}
+      >
+        <View style={styles.inputRow}>
+          <TextInput
+            style={styles.textInput}
+            value={input}
+            onChangeText={setInput}
+            placeholder="What's on your mind?"
+            placeholderTextColor={Colors.TEXT_MUTED}
+            multiline
+            maxLength={3000}
+            returnKeyType="default"
+            blurOnSubmit={false}
+          />
+          <Pressable
+            style={({ pressed }) => [
+              styles.sendBtn,
+              {
+                backgroundColor: input.trim() && !sending ? Colors.ACCENT : Colors.SURFACE_2,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+            onPress={handleSend}
+            disabled={!input.trim() || sending}
+          >
+            <Feather
+              name="arrow-up"
+              size={18}
+              color={input.trim() && !sending ? "#000" : Colors.TEXT_MUTED}
+            />
+          </Pressable>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.BACKGROUND,
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.BORDER,
+  },
+  topLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  logoSmall: {
+    width: 28,
+    height: 28,
+    borderRadius: 7,
+    backgroundColor: Colors.SURFACE_2,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoInnerSmall: {
+    width: 9,
+    height: 9,
+    backgroundColor: Colors.ACCENT,
+    transform: [{ rotate: "45deg" }],
+    borderRadius: 2,
+  },
+  topTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 15,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -0.2,
+  },
+  topActions: {
+    flexDirection: "row",
+    gap: 4,
+  },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexGrow: 1,
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 120,
+    gap: 10,
+  },
+  emptyTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 22,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -0.5,
+  },
+  emptySubtitle: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_SECONDARY,
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  userBubbleWrap: {
+    alignItems: "flex-end",
+    marginVertical: 6,
+  },
+  userBubble: {
+    backgroundColor: Colors.USER_BUBBLE,
+    borderRadius: 16,
+    borderBottomRightRadius: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    maxWidth: "80%",
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+  },
+  userBubbleText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 15,
+    color: Colors.TEXT_PRIMARY,
+    lineHeight: 22,
+  },
+  aiBubbleWrap: {
+    alignItems: "flex-start",
+    marginVertical: 6,
+    maxWidth: "92%",
+    gap: 8,
+  },
+  topicChip: {
+    backgroundColor: Colors.ACCENT_DIM,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: "rgba(200,180,255,0.2)",
+  },
+  topicText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: Colors.ACCENT,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  aiBubbleText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 15,
+    color: Colors.TEXT_PRIMARY,
+    lineHeight: 24,
+  },
+  questionBox: {
+    flexDirection: "row",
+    gap: 10,
+    backgroundColor: Colors.QUESTION_BG,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: Colors.QUESTION_BORDER,
+    alignSelf: "stretch",
+  },
+  questionLine: {
+    width: 2,
+    borderRadius: 1,
+    backgroundColor: Colors.ACCENT,
+    flexShrink: 0,
+  },
+  questionText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+    color: Colors.ACCENT,
+    lineHeight: 21,
+    flex: 1,
+  },
+  typingWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+  },
+  typingText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: Colors.TEXT_SECONDARY,
+  },
+  inputArea: {
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.BORDER,
+    backgroundColor: Colors.BACKGROUND,
+  },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+  },
+  textInput: {
+    flex: 1,
+    backgroundColor: Colors.SURFACE,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 12,
+    fontFamily: "Inter_400Regular",
+    fontSize: 15,
+    color: Colors.TEXT_PRIMARY,
+    maxHeight: 120,
+    lineHeight: 22,
+  },
+  sendBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+});
