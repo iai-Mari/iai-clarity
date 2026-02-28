@@ -60,7 +60,7 @@ function AIBubble({ text, question, topic }: { text: string; question?: string; 
 
 function TypingIndicator() {
   return (
-    <Animated.View entering={FadeInDown.duration(200)} style={styles.typingWrap}>
+    <Animated.View entering={FadeInDown.duration(200)} style={[styles.typingWrap, { transform: [{ scaleY: -1 }] }]}>
       <ActivityIndicator size="small" color={Colors.ACCENT} />
       <Text style={styles.typingText}>Thinking...</Text>
     </Animated.View>
@@ -171,7 +171,7 @@ export default function ChatScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         ListEmptyComponent={
-          <Animated.View entering={FadeInUp.duration(500)} style={styles.emptyState}>
+          <Animated.View entering={FadeInUp.duration(500)} style={[styles.emptyState, { transform: [{ scaleY: -1 }] }]}>
             <Text style={styles.emptyTitle}>Clear your mind.</Text>
             <Text style={styles.emptySubtitle}>
               Write whatever is tangled in your thoughts.{"\n"}No comfort — just clarity.
