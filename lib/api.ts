@@ -9,6 +9,7 @@ export interface ChatResponse {
   assumptions: string[];
   next_question: string;
   response_text: string;
+  connected_thoughts: string[];
 }
 
 export interface RecapSession {

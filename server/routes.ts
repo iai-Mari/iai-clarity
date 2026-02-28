@@ -20,8 +20,45 @@ Always return valid JSON ONLY in this exact structure:
   "decisions": ["decision 1", "decision 2"],
   "assumptions": ["assumption 1", "assumption 2"],
   "next_question": "one sharp question that advances clarity",
-  "response_text": "your conversational response to the user"
-}`;
+  "response_text": "your conversational response to the user",
+  "connected_thoughts": ["brief reference to a related past thought", "another if relevant"]
+}
+
+connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.`;
+
+async function generateEmbedding(text: string): Promise<number[] | null> {
+  try {
+    const res = await openai.embeddings.create({
+      model: "text-embedding-3-small",
+      input: text,
+    });
+    return res.data[0]?.embedding ?? null;
+  } catch (err) {
+    console.error("Embedding generation failed:", err);
+    return null;
+  }
+}
+
+async function getSemanticContext(userId: string, queryEmbedding: number[]): Promise<string> {
+  try {
+    const { data, error } = await supabaseAdmin.rpc("match_sessions", {
+      query_embedding: queryEmbedding,
+      match_user_id: userId,
+      match_threshold: 0.7,
+      match_count: 5,
+    });
+    if (error || !data?.length) return "";
+    return data
+      .map((s: any) => {
+        const date = new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        return `[${s.topic ?? "untitled"}] ${date}: ${s.summary}`;
+      })
+      .join("\n");
+  } catch (err) {
+    console.error("Semantic search failed:", err);
+    return "";
+  }
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat", async (req, res) => {
@@ -32,6 +69,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!message?.trim()) {
         return res.status(400).json({ error: "Message is required" });
       }
+
+      const { count } = await supabaseAdmin
+        .from("sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId);
+
+      const hasEnoughHistory = (count ?? 0) >= 3;
 
       const { data: recentSessions } = await supabaseAdmin
         .from("sessions")
@@ -45,14 +89,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .map((s: any) => `[${s.topic ?? "untitled"}] ${s.summary}`)
         .join("\n");
 
+      let semanticContext = "";
+      let queryEmbedding: number[] | null = null;
+
+      if (hasEnoughHistory) {
+        queryEmbedding = await generateEmbedding(message);
+        if (queryEmbedding) {
+          semanticContext = await getSemanticContext(userId, queryEmbedding);
+        }
+      }
+
       const messages: OpenAI.ChatCompletionMessageParam[] = [
         { role: "system", content: SYSTEM_PROMPT },
       ];
 
+      if (semanticContext) {
+        messages.push({
+          role: "system",
+          content: `Relevant past thinking from this user (use for connected_thoughts):\n${semanticContext}`,
+        });
+      }
+
       if (contextLines) {
         messages.push({
           role: "system",
-          content: `Previous session context (most recent first):\n${contextLines}`,
+          content: `Recent session context (most recent first):\n${contextLines}`,
         });
       }
 
@@ -73,24 +134,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "AI returned invalid JSON" });
       }
 
-      const { topic, summary, decisions, assumptions, next_question, response_text } = parsed;
+      const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts } = parsed;
 
-      const { error: insertError } = await supabaseAdmin.from("sessions").insert({
-        user_id: userId,
-        topic: topic ?? null,
-        user_message: message,
-        ai_response: response_text ?? null,
-        summary: summary ?? null,
-        extracted_decisions: decisions ?? [],
-        assumptions: assumptions ?? [],
-        next_question: next_question ?? null,
-      });
+      const { data: inserted, error: insertError } = await supabaseAdmin
+        .from("sessions")
+        .insert({
+          user_id: userId,
+          topic: topic ?? null,
+          user_message: message,
+          ai_response: response_text ?? null,
+          summary: summary ?? null,
+          extracted_decisions: decisions ?? [],
+          assumptions: assumptions ?? [],
+          next_question: next_question ?? null,
+        })
+        .select("id")
+        .single();
 
       if (insertError) {
         console.error("DB insert error:", insertError);
       }
 
-      return res.json({ topic, summary, decisions, assumptions, next_question, response_text });
+      if (inserted?.id && summary) {
+        const embedText = `${message} ${summary}`;
+        const embedding = queryEmbedding ?? await generateEmbedding(embedText);
+        if (embedding) {
+          const { error: embedError } = await supabaseAdmin
+            .from("sessions")
+            .update({ embedding })
+            .eq("id", inserted.id);
+          if (embedError) console.error("Embedding update error:", embedError);
+        }
+      }
+
+      return res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [] });
     } catch (err: any) {
       console.error("Chat error:", err);
       if (err.message?.includes("token") || err.message?.includes("auth")) {

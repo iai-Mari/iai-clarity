@@ -1,0 +1,100 @@
+# ==============================
+PROMPT 4 — SEMANTIC MEMORY
+Paste this into Replit after Prompts 1, 2, and 3 are complete.
+
+Add semantic memory to iAI Clarity using OpenAI embeddings and Supabase pgvector.
+
+STEP 1 — ENABLE PGVECTOR IN SUPABASE:
+Run this SQL in the Supabase SQL editor:
+
+CREATE EXTENSION IF NOT EXISTS vector;
+
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS embedding vector(1536);
+
+CREATE INDEX ON sessions USING ivfflat (embedding vector_cosine_ops)
+WITH (lists = 100);
+
+STEP 2 — GENERATE EMBEDDINGS ON EVERY MESSAGE:
+In the backend POST /chat route, after storing the session in Supabase:
+
+1. Call OpenAI embeddings API on the user_message + summary combined text:
+- model: “text-embedding-3-small”
+- This is cheap: ~$0.00002 per message
+- Returns a 1536-dimension vector
+1. Update the session row in Supabase with the embedding vector
+
+STEP 3 — SEMANTIC SEARCH FUNCTION IN SUPABASE:
+Create this function in Supabase SQL editor:
+
+CREATE OR REPLACE FUNCTION match_sessions(
+query_embedding vector(1536),
+match_user_id uuid,
+match_threshold float DEFAULT 0.7,
+match_count int DEFAULT 5
+)
+RETURNS TABLE (
+id uuid,
+topic text,
+summary text,
+user_message text,
+created_at timestamp,
+similarity float
+)
+LANGUAGE sql STABLE
+AS $$
+SELECT
+id,
+topic,
+summary,
+user_message,
+created_at,
+1 - (embedding <=> query_embedding) AS similarity
+FROM sessions
+WHERE user_id = match_user_id
+AND embedding IS NOT NULL
+AND 1 - (embedding <=> query_embedding) > match_threshold
+ORDER BY embedding <=> query_embedding
+LIMIT match_count;
+$$;
+
+STEP 4 — USE SEMANTIC SEARCH IN CHAT:
+Update the POST /chat route flow:
+
+1. Before calling OpenAI for the response:
+   a. Generate an embedding for the current user_message
+   b. Call match_sessions() to find the top 5 semantically similar past sessions
+   c. Include those past sessions in the GPT context like this:
+
+“Relevant past thinking from this user:
+[topic] [date]: [summary]
+[topic] [date]: [summary]
+…”
+
+1. This goes into the system message BEFORE the current conversation context
+1. Label it clearly so GPT knows these are past memories, not the current message
+
+STEP 5 — ADD CONNECTED THOUGHTS TO RESPONSE:
+Update the OpenAI response JSON structure to include:
+
+{
+“topic”: “1-3 word topic label”,
+“summary”: “2-3 sentence distillation”,
+“decisions”: [“decision 1”, “decision 2”],
+“assumptions”: [“assumption 1”, “assumption 2”],
+“next_question”: “one sharp follow-up question”,
+“response_text”: “conversational response to the user”,
+“connected_thoughts”: [“brief reference to a past related thought 1”, “brief reference 2”]
+}
+
+STEP 6 — DISPLAY CONNECTED THOUGHTS IN FRONTEND:
+In the Chat screen, below the next_question bubble, add a new section:
+
+If connected_thoughts array is not empty, show a section titled “Connected to your past thinking:” with each item as a small pill or card in a muted color. Tappable to expand the full past session.
+
+CONSTRAINTS:
+
+- Use model “text-embedding-3-small” not “text-embedding-ada-002”
+- Only embed user_message + summary combined, not the full AI response
+- Only run semantic search when there are at least 3 past sessions for that user
+- If embedding fails, log the error but do not block the chat response
+- Keep all existing functionality exactly as is

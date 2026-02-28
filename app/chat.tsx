@@ -27,6 +27,7 @@ interface Message {
   text: string;
   question?: string;
   topic?: string;
+  connectedThoughts?: string[];
 }
 
 function UserBubble({ text }: { text: string }) {
@@ -39,7 +40,7 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-function AIBubble({ text, question, topic }: { text: string; question?: string; topic?: string }) {
+function AIBubble({ text, question, topic, connectedThoughts }: { text: string; question?: string; topic?: string; connectedThoughts?: string[] }) {
   return (
     <Animated.View entering={FadeInDown.duration(300)} style={styles.aiBubbleWrap}>
       {topic ? (
@@ -52,6 +53,16 @@ function AIBubble({ text, question, topic }: { text: string; question?: string; 
         <View style={styles.questionBox}>
           <View style={styles.questionLine} />
           <Text style={styles.questionText}>{question}</Text>
+        </View>
+      ) : null}
+      {connectedThoughts && connectedThoughts.length > 0 ? (
+        <View style={styles.connectedWrap}>
+          <Text style={styles.connectedLabel}>Connected to your past thinking</Text>
+          {connectedThoughts.map((thought, i) => (
+            <View key={i} style={styles.connectedPill}>
+              <Text style={styles.connectedPillText}>{thought}</Text>
+            </View>
+          ))}
         </View>
       ) : null}
     </Animated.View>
@@ -103,6 +114,7 @@ export default function ChatScreen() {
         text: res.response_text,
         question: res.next_question,
         topic: res.topic,
+        connectedThoughts: res.connected_thoughts ?? [],
       };
       setMessages((prev) => [aiMsg, ...prev]);
     } catch (err: any) {
@@ -120,7 +132,7 @@ export default function ChatScreen() {
 
   const renderItem = useCallback(({ item }: { item: Message }) => {
     if (item.role === "user") return <UserBubble text={item.text} />;
-    return <AIBubble text={item.text} question={item.question} topic={item.topic} />;
+    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} />;
   }, []);
 
   const ListHeader = sending ? <TypingIndicator /> : null;
@@ -370,6 +382,31 @@ const styles = StyleSheet.create({
     color: Colors.ACCENT,
     lineHeight: 21,
     flex: 1,
+  },
+  connectedWrap: {
+    gap: 6,
+    marginTop: 4,
+  },
+  connectedLabel: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 10,
+    color: Colors.TEXT_MUTED,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+  },
+  connectedPill: {
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
+  },
+  connectedPillText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 18,
   },
   typingWrap: {
     flexDirection: "row",
