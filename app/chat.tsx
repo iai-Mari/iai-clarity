@@ -146,9 +146,31 @@ export default function ChatScreen() {
           return;
         }
         await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
-        const { recording: rec } = await Audio.Recording.createAsync(
-          Audio.RecordingOptionsPresets.HIGH_QUALITY
-        );
+        const { recording: rec } = await Audio.Recording.createAsync({
+          isMeteringEnabled: false,
+          android: {
+            extension: ".m4a",
+            outputFormat: 2,
+            audioEncoder: 3,
+            sampleRate: 16000,
+            numberOfChannels: 1,
+            bitRate: 32000,
+          },
+          ios: {
+            extension: ".m4a",
+            audioQuality: 32,
+            sampleRate: 16000,
+            numberOfChannels: 1,
+            bitRate: 32000,
+            linearPCMBitDepth: 16,
+            linearPCMIsBigEndian: false,
+            linearPCMIsFloat: false,
+          },
+          web: {
+            mimeType: "audio/webm",
+            bitsPerSecond: 32000,
+          },
+        });
         recordingRef.current = rec;
         setIsRecording(true);
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
