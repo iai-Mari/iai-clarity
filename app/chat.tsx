@@ -17,7 +17,7 @@ import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { Audio } from "expo-av";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import { useAuth } from "@/lib/auth-context";
 import { sendMessage, transcribeAudio, ChatResponse } from "@/lib/api";
 import Colors from "@/constants/colors";
@@ -240,26 +240,27 @@ export default function ChatScreen() {
         </View>
       </View>
 
-      <FlatList
-        ref={flatListRef}
-        data={messages}
-        renderItem={renderItem}
-        keyExtractor={(item) => item.id}
-        inverted
-        contentContainerStyle={styles.listContent}
-        ListHeaderComponent={ListHeader}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        ListEmptyComponent={
-          <Animated.View entering={FadeInUp.duration(500)} style={[styles.emptyState, { transform: [{ scaleY: -1 }] }]}>
-            <Text style={styles.emptyTitle}>Clear your mind.</Text>
-            <Text style={styles.emptySubtitle}>
-              Write whatever is tangled in your thoughts.{"\n"}No comfort — just clarity.
-            </Text>
-          </Animated.View>
-        }
-      />
+      {messages.length === 0 && !sending ? (
+        <Animated.View entering={FadeInUp.duration(500)} style={styles.emptyState}>
+          <Text style={styles.emptyTitle}>Clear your mind.</Text>
+          <Text style={styles.emptySubtitle}>
+            Write whatever is tangled in your thoughts.{"\n"}No comfort — just clarity.
+          </Text>
+        </Animated.View>
+      ) : (
+        <FlatList
+          ref={flatListRef}
+          data={messages}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.id}
+          inverted
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={ListHeader}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        />
+      )}
 
       <View
         style={[
