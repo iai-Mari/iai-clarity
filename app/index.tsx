@@ -50,11 +50,20 @@ export default function LoginScreen() {
 
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({ email: email.trim(), password });
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
         if (error) throw error;
+        if (data.session) {
+          router.replace("/chat");
+        } else if (data.user && !data.session) {
+          setError("Check your email to confirm your account, then sign in.");
+          setIsSignUp(false);
+        }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
+        if (data.session) {
+          router.replace("/chat");
+        }
       }
     } catch (err: any) {
       setError(err.message ?? "Authentication failed.");
