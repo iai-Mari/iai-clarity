@@ -238,7 +238,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const chatClient = profile.tier === "own_key" ? aiClient : openai;
       const completion = await chatClient.chat.completions.create({
-        model: profile.tier === "own_key" ? "gpt-4o-mini" : "gpt-5.2",
+        model: "gpt-4o-mini",
         messages,
         response_format: { type: "json_object" },
         max_completion_tokens: 8192,
