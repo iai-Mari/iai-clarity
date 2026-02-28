@@ -56,7 +56,6 @@ export default function LoginScreen() {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       }
-      router.replace("/chat");
     } catch (err: any) {
       setError(err.message ?? "Authentication failed.");
     } finally {
@@ -79,10 +78,8 @@ export default function LoginScreen() {
         ]}
       >
         <View style={styles.header}>
-          <View style={styles.logoMark}>
-            <View style={styles.logoInner} />
-          </View>
-          <Text style={styles.appName}>iAI Clarity</Text>
+          <Text style={styles.brandLogo}>iAI<Text style={styles.brandTM}>{"\u2122"}</Text></Text>
+          <Text style={styles.appName}>Clarity</Text>
           <Text style={styles.tagline}>Your thinking, sharpened.</Text>
         </View>
 
@@ -165,28 +162,23 @@ const styles = StyleSheet.create({
     marginTop: 60,
     gap: 12,
   },
-  logoMark: {
-    width: 56,
-    height: 56,
-    borderRadius: 14,
-    backgroundColor: Colors.SURFACE_2,
-    borderWidth: 1,
-    borderColor: Colors.BORDER,
-    alignItems: "center",
-    justifyContent: "center",
+  brandLogo: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 48,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -1.5,
   },
-  logoInner: {
-    width: 20,
-    height: 20,
-    backgroundColor: Colors.ACCENT,
-    transform: [{ rotate: "45deg" }],
-    borderRadius: 3,
+  brandTM: {
+    fontSize: 18,
+    fontFamily: "Inter_400Regular",
+    color: Colors.TEXT_PRIMARY,
   },
   appName: {
     fontFamily: "Inter_700Bold",
     fontSize: 28,
     color: Colors.TEXT_PRIMARY,
     letterSpacing: -0.5,
+    marginTop: -4,
   },
   tagline: {
     fontFamily: "Inter_400Regular",

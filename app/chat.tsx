@@ -135,10 +135,7 @@ export default function ChatScreen() {
     >
       <View style={styles.topBar}>
         <View style={styles.topLeft}>
-          <View style={styles.logoSmall}>
-            <View style={styles.logoInnerSmall} />
-          </View>
-          <Text style={styles.topTitle}>iAI Clarity</Text>
+          <Text style={styles.brandLogoSmall}>iAI<Text style={styles.brandTMSmall}>{"\u2122"}</Text></Text>
         </View>
         <View style={styles.topActions}>
           <Pressable
@@ -240,28 +237,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  logoSmall: {
-    width: 28,
-    height: 28,
-    borderRadius: 7,
-    backgroundColor: Colors.SURFACE_2,
-    borderWidth: 1,
-    borderColor: Colors.BORDER,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoInnerSmall: {
-    width: 9,
-    height: 9,
-    backgroundColor: Colors.ACCENT,
-    transform: [{ rotate: "45deg" }],
-    borderRadius: 2,
-  },
-  topTitle: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 15,
+  brandLogoSmall: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 20,
     color: Colors.TEXT_PRIMARY,
-    letterSpacing: -0.2,
+    letterSpacing: -0.8,
+  },
+  brandTMSmall: {
+    fontSize: 10,
+    fontFamily: "Inter_400Regular",
+    color: Colors.TEXT_PRIMARY,
   },
   topActions: {
     flexDirection: "row",
