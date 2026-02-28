@@ -78,8 +78,7 @@ export default function LoginScreen() {
         ]}
       >
         <View style={styles.header}>
-          <View style={styles.logoWrap}>
-            <Text style={styles.brandGlow}>iAI</Text>
+          <View style={styles.logoContainer}>
             <View style={styles.logoRow}>
               <Text style={styles.brandLogo}>iAI</Text>
               <Text style={styles.brandTM}>{"\u2122"}</Text>
@@ -168,37 +167,30 @@ const styles = StyleSheet.create({
     marginTop: 60,
     gap: 12,
   },
-  logoWrap: {
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
+  logoContainer: {
+    backgroundColor: Colors.SURFACE,
+    borderRadius: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+    boxShadow: "0px 1px 0px rgba(255,255,255,0.04), 0px 4px 12px rgba(0,0,0,0.5), inset 0px 1px 0px rgba(255,255,255,0.06)",
   },
   logoRow: {
     flexDirection: "row" as const,
-    alignItems: "flex-start" as const,
+    alignItems: "baseline" as const,
   },
   brandLogo: {
     fontFamily: "Inter_700Bold",
-    fontSize: 52,
+    fontSize: 48,
     color: Colors.TEXT_PRIMARY,
-    letterSpacing: -2,
-    textShadow: "0px 0px 20px rgba(200, 180, 255, 0.35)",
+    letterSpacing: -1.5,
   },
   brandTM: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 13,
-    color: Colors.TEXT_SECONDARY,
-    marginTop: 8,
-    marginLeft: 1,
-  },
-  brandGlow: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 52,
-    color: "transparent",
-    letterSpacing: -2,
-    position: "absolute" as const,
-    top: 0,
-    textShadow: "0px 4px 30px rgba(200, 180, 255, 0.15)",
-    opacity: 0.6,
+    fontFamily: "Inter_500Medium",
+    fontSize: 16,
+    color: Colors.TEXT_PRIMARY,
+    marginLeft: 2,
   },
   appName: {
     fontFamily: "Inter_700Bold",
