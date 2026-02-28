@@ -273,6 +273,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("DB insert error:", insertError);
       }
 
+      res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [] });
+
       if (inserted?.id && summary) {
         const embedText = `${message} ${summary}`;
         const embedding = queryEmbedding ?? await generateEmbedding(embedText);
@@ -284,8 +286,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (embedError) console.error("Embedding update error:", embedError);
         }
       }
-
-      return res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [] });
     } catch (err: any) {
       console.error("Chat error:", err);
       if (err.message?.includes("token") || err.message?.includes("auth")) {
