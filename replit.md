@@ -146,9 +146,17 @@ Sessions stored in Supabase with RLS — users only see their own data.
 Environment variables for the native build are embedded in `eas.json` under each build profile's `env` section:
 - `EXPO_PUBLIC_SUPABASE_URL` — Supabase project URL
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon key (public, safe for client)
-- `EXPO_PUBLIC_DOMAIN` — Backend server domain (Replit dev domain:5000)
+- `EXPO_PUBLIC_DOMAIN` — Backend server domain (production: `i-ai-clarity.replit.app`)
 
 The submit section was removed from `eas.json` — submit credentials should be provided via `eas submit` CLI flags or EAS Secrets.
+
+**Crash-proofing (Build 4+)**:
+- `newArchEnabled: false` in app.json — disables React Native New Architecture (common crash cause with native modules)
+- `_layout.tsx` uses synchronous `require()` with try/catch for `GestureHandlerRootView` and `KeyboardProvider` — if either native module fails, the app still renders
+- `MinimalErrorBoundary` class component catches any render error and shows a dark fallback screen instead of crashing
+- `supabase.ts` has double try/catch around client creation with placeholder fallback
+- `auth-context.tsx` wraps every Supabase call (getSession, onAuthStateChange, signOut) in try/catch
+- `locale-context.tsx` loads `expo-localization` via require() inside try/catch with "en" fallback
 
 SDK 54 compatible native module versions:
 - `expo-document-picker@~14.0.8` (NOT v55 — wrong SDK)

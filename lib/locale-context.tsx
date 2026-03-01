@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getLocales } from "expo-localization";
 import { t as translate } from "@/lib/i18n";
 
 interface LocaleContextValue {
@@ -15,8 +14,9 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function detectLanguage(): string {
   try {
+    const { getLocales } = require("expo-localization");
     const locales = getLocales();
-    const lang = locales[0]?.languageCode ?? "en";
+    const lang = locales?.[0]?.languageCode ?? "en";
     if (lang === "da") return "da";
     if (lang.startsWith("pt")) return "pt";
     return "en";
@@ -27,14 +27,18 @@ function detectLanguage(): string {
 
 function detectPriceString(language: string): string {
   try {
+    const { getLocales } = require("expo-localization");
     const locales = getLocales();
-    const locale = locales[0];
+    const locale = locales?.[0];
     const langCode = locale?.languageCode ?? "";
     const region = locale?.regionCode ?? "";
 
-    if (langCode === "da" || region === "DK") return "59 DKK";
-    if (langCode.startsWith("pt") || region === "BR") return "R$ 29";
-  } catch {}
+    if (langCode === "da" || region === "DK" || language === "da") return "59 DKK";
+    if (langCode.startsWith("pt") || region === "BR" || language === "pt") return "R$ 29";
+  } catch {
+    if (language === "da") return "59 DKK";
+    if (language === "pt") return "R$ 29";
+  }
   return "$8.99";
 }
 
@@ -48,19 +52,28 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem("user_language").then((stored) => {
-      const lang = stored || detectLanguage();
-      setLanguageState(lang);
-      setLoaded(true);
-    });
+    (async () => {
+      try {
+        const stored = await AsyncStorage.getItem("user_language");
+        const lang = stored || detectLanguage();
+        setLanguageState(lang);
+      } catch (e) {
+        console.warn("Locale detection failed:", e);
+        setLanguageState("en");
+      } finally {
+        setLoaded(true);
+      }
+    })();
   }, []);
 
   const setLanguage = useCallback((lang: string) => {
     setLanguageState(lang);
-    AsyncStorage.setItem("user_language", lang);
+    try {
+      AsyncStorage.setItem("user_language", lang);
+    } catch {}
   }, []);
 
-  const priceString = useMemo(() => detectPriceString(language), [language]);
+  const priceString = useMemo(() => detectPriceString(), [language]);
   const fullPriceLabel = useMemo(() => getFullPriceLabel(priceString, language), [priceString, language]);
 
   const tFn = useCallback((key: string) => translate(key, language), [language]);

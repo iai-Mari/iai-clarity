@@ -34,12 +34,19 @@ export interface UserProfile {
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) throw new Error("Not authenticated");
-  return {
-    "Content-Type": "application/json",
-    "Authorization": `Bearer ${session.access_token}`,
-  };
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) throw new Error("Not authenticated");
+    return {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
+    };
+  } catch (e: any) {
+    if (e?.message === "Not authenticated") throw e;
+    console.warn("getAuthHeaders failed:", e);
+    throw new Error("Not authenticated");
+  }
 }
 
 export async function sendMessage(userMessage: string, userApiKey?: string): Promise<ChatResponse> {

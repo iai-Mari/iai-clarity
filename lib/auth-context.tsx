@@ -16,23 +16,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    }).catch((err) => {
-      console.warn("Failed to get session:", err);
-      setLoading(false);
-    });
+    let subscription: { unsubscribe: () => void } | null = null;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
+    try {
+      supabase.auth.getSession().then(({ data }) => {
+        setSession(data?.session ?? null);
+        setLoading(false);
+      }).catch((err) => {
+        console.warn("Failed to get session:", err);
+        setSession(null);
+        setLoading(false);
+      });
+    } catch (e) {
+      console.warn("getSession threw:", e);
+      setLoading(false);
+    }
 
-    return () => subscription.unsubscribe();
+    try {
+      const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+        setSession(session);
+      });
+      subscription = data?.subscription ?? null;
+    } catch (e) {
+      console.warn("onAuthStateChange failed:", e);
+    }
+
+    return () => {
+      try {
+        subscription?.unsubscribe();
+      } catch {}
+    };
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      console.warn("signOut failed:", e);
+    }
   };
 
   const value = useMemo(() => ({

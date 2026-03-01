@@ -36,6 +36,8 @@ export default function LoginScreen() {
         router.replace("/onboarding");
       }
       setCheckingOnboarding(false);
+    }).catch(() => {
+      setCheckingOnboarding(false);
     });
   }, []);
 
