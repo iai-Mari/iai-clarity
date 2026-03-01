@@ -4,8 +4,6 @@ import OpenAI from "openai";
 import express from "express";
 import { verifyToken, supabaseAdmin } from "./supabase";
 import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
-import pdf from "pdf-parse";
-
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
@@ -37,6 +35,12 @@ Always return valid JSON ONLY in this exact structure:
 }
 
 connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.`;
+
+async function extractPdfText(buffer: Buffer): Promise<string> {
+  const pdfParse = (await import("pdf-parse")).default;
+  const result = await pdfParse(buffer);
+  return result.text?.trim() ?? "";
+}
 
 async function generateEmbedding(text: string): Promise<number[] | null> {
   try {
@@ -365,11 +369,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (mimeStr === "application/pdf") {
         try {
-          const pdfData = await pdf(buffer);
-          extractedText = pdfData.text?.trim() ?? "";
-        } catch (pdfErr) {
-          console.error("PDF parse error:", pdfErr);
-          return res.status(400).json({ error: "Could not read PDF content" });
+          extractedText = await extractPdfText(buffer);
+        } catch (pdfErr: any) {
+          console.error("PDF text extraction failed, trying vision fallback:", pdfErr?.message);
+          try {
+            const base64Pdf = `data:application/pdf;base64,${file_data}`;
+            const visionClient = profile.tier === "own_key" ? aiClient : openai;
+            const visionRes = await visionClient.chat.completions.create({
+              model: "gpt-4o-mini",
+              messages: [
+                {
+                  role: "user",
+                  content: [
+                    { type: "text", text: "Extract all text content from this PDF document. Return only the extracted text, no commentary." },
+                    { type: "image_url", image_url: { url: base64Pdf } },
+                  ],
+                },
+              ],
+              max_completion_tokens: 4096,
+            });
+            extractedText = visionRes.choices[0]?.message?.content?.trim() ?? "";
+          } catch (visionErr: any) {
+            console.error("PDF vision fallback also failed:", visionErr?.message);
+            return res.status(400).json({ error: "Could not read PDF content. Try uploading a text-based PDF." });
+          }
         }
       } else if (mimeStr.startsWith("image/")) {
         try {
