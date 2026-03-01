@@ -167,6 +167,35 @@ export async function fetchDashboardTopics(): Promise<DashboardTopic[]> {
   return res.json();
 }
 
+export interface UploadResponse extends ChatResponse {
+  file_name: string;
+}
+
+export async function uploadFile(fileData: string, fileName: string, mimeType: string, userApiKey?: string): Promise<UploadResponse> {
+  const headers = await getAuthHeaders();
+  if (userApiKey) {
+    headers["X-User-Api-Key"] = userApiKey;
+  }
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/upload", baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ file_data: fileData, file_name: fileName, mime_type: mimeType }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    if (res.status === 402) {
+      throw Object.assign(new Error(err.error || "limit_reached"), { status: 402 });
+    }
+    throw new Error(err.error || `Upload failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
 export async function updateProfileName(name: string): Promise<void> {
   const headers = await getAuthHeaders();
   const baseUrl = getApiUrl();

@@ -19,9 +19,10 @@ import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { Audio } from "expo-av";
 import * as FileSystem from "expo-file-system/legacy";
 import * as SecureStore from "expo-secure-store";
+import * as DocumentPicker from "expo-document-picker";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
-import { sendMessage, transcribeAudio, ChatResponse } from "@/lib/api";
+import { sendMessage, transcribeAudio, uploadFile, ChatResponse } from "@/lib/api";
 import Colors from "@/constants/colors";
 
 type MessageRole = "user" | "ai";
@@ -184,6 +185,80 @@ export default function ChatScreen() {
     }
   }, [isRecording]);
 
+  const handleFilePick = useCallback(async () => {
+    if (sending) return;
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ["application/pdf", "image/*", "audio/*", "text/*", "application/json"],
+        copyToCacheDirectory: true,
+      });
+
+      if (result.canceled || !result.assets?.length) return;
+
+      const asset = result.assets[0];
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setSending(true);
+
+      const userMsg: Message = {
+        id: Date.now().toString() + "_user",
+        role: "user",
+        text: `📎 ${asset.name}`,
+      };
+      setMessages((prev) => [userMsg, ...prev]);
+
+      let base64: string;
+      if (Platform.OS === "web") {
+        const resp = await globalThis.fetch(asset.uri);
+        const blob = await resp.blob();
+        const reader = new FileReader();
+        base64 = await new Promise<string>((resolve, reject) => {
+          reader.onloadend = () => {
+            const r = reader.result as string;
+            resolve(r.split(",")[1]);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      } else {
+        base64 = await FileSystem.readAsStringAsync(asset.uri, {
+          encoding: "base64",
+        });
+      }
+
+      let userApiKey: string | undefined;
+      if (Platform.OS !== "web") {
+        const key = await SecureStore.getItemAsync("openai_api_key");
+        if (key) userApiKey = key;
+      }
+
+      const res = await uploadFile(base64, asset.name, asset.mimeType ?? "application/octet-stream", userApiKey);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const aiMsg: Message = {
+        id: Date.now().toString() + "_ai",
+        role: "ai",
+        text: res.response_text,
+        question: res.next_question,
+        topic: res.topic,
+        connectedThoughts: res.connected_thoughts ?? [],
+      };
+      setMessages((prev) => [aiMsg, ...prev]);
+    } catch (err: any) {
+      if (err.status === 402) {
+        router.push("/paywall");
+        return;
+      }
+      const errMsg: Message = {
+        id: Date.now().toString() + "_err",
+        role: "ai",
+        text: err.message || t("upload_error"),
+      };
+      setMessages((prev) => [errMsg, ...prev]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setSending(false);
+    }
+  }, [sending]);
+
   const handleSend = useCallback(async () => {
     const text = input.trim();
     if (!text || sending) return;
@@ -319,6 +394,16 @@ export default function ChatScreen() {
                 color={isRecording ? "#fff" : Colors.TEXT_SECONDARY}
               />
             )}
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.micBtn,
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
+            onPress={handleFilePick}
+            disabled={sending || isRecording || transcribing}
+          >
+            <Feather name="paperclip" size={18} color={Colors.TEXT_SECONDARY} />
           </Pressable>
           <TextInput
             style={styles.textInput}

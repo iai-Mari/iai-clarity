@@ -4,6 +4,7 @@ import OpenAI from "openai";
 import express from "express";
 import { verifyToken, supabaseAdmin } from "./supabase";
 import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
+import pdf from "pdf-parse";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -326,6 +327,189 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: err.message });
       }
       return res.status(500).json({ error: "Transcription failed" });
+    }
+  });
+
+  app.post("/api/upload", express.json({ limit: "25mb" }), async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { file_data, file_name, mime_type } = req.body;
+
+      if (!file_data) {
+        return res.status(400).json({ error: "File data is required" });
+      }
+
+      const profile = await getUserProfile(userId);
+
+      if (profile.tier === "free") {
+        const { data: countData } = await supabaseAdmin.rpc("get_monthly_message_count", { p_user_id: userId });
+        const count = countData ?? 0;
+        if (count >= 10) {
+          return res.status(402).json({ error: "limit_reached" });
+        }
+      }
+
+      let aiClient = openai;
+      if (profile.tier === "own_key") {
+        const userApiKey = req.headers["x-user-api-key"] as string;
+        if (!userApiKey) {
+          return res.status(403).json({ error: "Please add your OpenAI API key in Settings." });
+        }
+        aiClient = new OpenAI({ apiKey: userApiKey });
+      }
+
+      let extractedText = "";
+      const buffer = Buffer.from(file_data, "base64");
+      const mimeStr = (mime_type ?? "").toLowerCase();
+      const fileName = file_name ?? "uploaded_file";
+
+      if (mimeStr === "application/pdf") {
+        try {
+          const pdfData = await pdf(buffer);
+          extractedText = pdfData.text?.trim() ?? "";
+        } catch (pdfErr) {
+          console.error("PDF parse error:", pdfErr);
+          return res.status(400).json({ error: "Could not read PDF content" });
+        }
+      } else if (mimeStr.startsWith("image/")) {
+        try {
+          const base64Img = `data:${mimeStr};base64,${file_data}`;
+          const visionClient = profile.tier === "own_key" ? aiClient : openai;
+          const visionRes = await visionClient.chat.completions.create({
+            model: "gpt-4o-mini",
+            messages: [
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: "Extract all text and key information from this image. If it contains handwritten notes, transcribe them. If it's a diagram or visual, describe it thoroughly. Return only the extracted content, no commentary." },
+                  { type: "image_url", image_url: { url: base64Img } },
+                ],
+              },
+            ],
+            max_completion_tokens: 4096,
+          });
+          extractedText = visionRes.choices[0]?.message?.content?.trim() ?? "";
+        } catch (imgErr) {
+          console.error("Image OCR error:", imgErr);
+          return res.status(400).json({ error: "Could not read image content" });
+        }
+      } else if (mimeStr.startsWith("audio/")) {
+        try {
+          const { buffer: compatBuffer, format } = await ensureCompatibleFormat(buffer);
+          extractedText = await speechToText(compatBuffer, format);
+        } catch (audioErr) {
+          console.error("Audio transcription error:", audioErr);
+          return res.status(400).json({ error: "Could not transcribe audio file" });
+        }
+      } else {
+        try {
+          extractedText = buffer.toString("utf-8").trim();
+        } catch {
+          return res.status(400).json({ error: "Could not read file as text" });
+        }
+      }
+
+      if (!extractedText) {
+        return res.status(400).json({ error: "No content could be extracted from this file" });
+      }
+
+      const truncatedText = extractedText.substring(0, 12000);
+
+      const { count } = await supabaseAdmin
+        .from("sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId);
+
+      const hasEnoughHistory = (count ?? 0) >= 3;
+
+      let semanticContext = "";
+      let queryEmbedding: number[] | null = null;
+
+      if (hasEnoughHistory) {
+        queryEmbedding = await generateEmbedding(truncatedText.substring(0, 2000));
+        if (queryEmbedding) {
+          semanticContext = await getSemanticContext(userId, queryEmbedding);
+        }
+      }
+
+      const uploadPrompt = `The user uploaded a file: "${fileName}" (${mimeStr}).
+Here is the extracted content:
+
+---
+${truncatedText}
+---
+
+Summarize and analyze this content. Store it in your structured response as you would with any thinking session. At the end, ask the user if they want to discuss the content further or if they're just saving it for reference.`;
+
+      const messages: OpenAI.ChatCompletionMessageParam[] = [
+        { role: "system", content: SYSTEM_PROMPT },
+      ];
+
+      if (semanticContext) {
+        messages.push({
+          role: "system",
+          content: `Relevant past thinking from this user (use for connected_thoughts):\n${semanticContext}`,
+        });
+      }
+
+      messages.push({ role: "user", content: uploadPrompt });
+
+      const chatClient = profile.tier === "own_key" ? aiClient : openai;
+      const completion = await chatClient.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages,
+        response_format: { type: "json_object" },
+        max_completion_tokens: 8192,
+      });
+
+      const raw = completion.choices[0]?.message?.content ?? "{}";
+      let parsed: any;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        return res.status(500).json({ error: "AI returned invalid JSON" });
+      }
+
+      const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts } = parsed;
+
+      const { data: inserted, error: insertError } = await supabaseAdmin
+        .from("sessions")
+        .insert({
+          user_id: userId,
+          topic: topic ?? null,
+          user_message: `[File: ${fileName}] ${truncatedText.substring(0, 500)}`,
+          ai_response: response_text ?? null,
+          summary: summary ?? null,
+          extracted_decisions: decisions ?? [],
+          assumptions: assumptions ?? [],
+          next_question: next_question ?? null,
+        })
+        .select("id")
+        .single();
+
+      if (insertError) {
+        console.error("DB insert error:", insertError);
+      }
+
+      res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [], file_name: fileName });
+
+      if (inserted?.id && summary) {
+        const embedText = `${truncatedText.substring(0, 1000)} ${summary}`;
+        const embedding = queryEmbedding ?? await generateEmbedding(embedText);
+        if (embedding) {
+          const { error: embedError } = await supabaseAdmin
+            .from("sessions")
+            .update({ embedding })
+            .eq("id", inserted.id);
+          if (embedError) console.error("Embedding update error:", embedError);
+        }
+      }
+    } catch (err: any) {
+      console.error("Upload error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
     }
   });
 

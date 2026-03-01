@@ -93,6 +93,14 @@ Frontend env vars (passed via Start Frontend workflow command):
 - Query: `?topic=string` (optional filter)
 - Returns: last 20 sessions ordered by date
 
+### POST /api/upload
+- Auth: Bearer token (Supabase JWT)
+- Body: `{ file_data: string (base64), file_name: string, mime_type: string }`
+- Headers: `X-User-Api-Key` (optional, for own_key tier)
+- Supports: PDF (text extraction), images (OCR via GPT-4o-mini vision), audio (Whisper transcription), text files
+- Returns: same structure as /api/chat plus `file_name`
+- Extracted content is summarized, stored in sessions with embedding for memory
+
 ### GET /api/dashboard/topics
 - Auth: Bearer token
 - Returns: array of `{ topic, session_count, latest_date, ideas[], decisions[], assumptions[], sessions[] }`
@@ -121,6 +129,7 @@ Frontend env vars (passed via Start Frontend workflow command):
 - **Onboarding**: 3-slide intro shown on first launch, before login.
 - **Profile Page**: Accessible by tapping iAI logo. Shows email, editable name, plan info, language toggle, API key input, upgrade button, sign out.
 - **Paywall**: Shown when free limit hit (402 from backend). Three cards: Subscribe, BYOK, Stay Free. Subscribe opens payment modal with Denmark/Brazil/Other tabs.
+- **File Upload**: Tap paperclip icon to upload PDFs, images, audio, or text files. Content is extracted (PDF text, image OCR, audio transcription), summarized by AI, and stored to memory/dashboard. Supports all file types.
 - **Topic Dashboard**: Groups sessions by topic, shows ideas/decisions/assumptions per topic with visual timeline. Accessible via grid icon in chat header.
 - **Semantic Memory**: Messages embedded with text-embedding-3-small. Semantically similar past thinking injected into AI context with dates, decisions, and user quotes for stronger cross-session connections.
 - **Voice Input**: Tap mic to record (16kHz mono 32kbps), tap again to stop. Transcribed via Whisper.
@@ -143,4 +152,6 @@ Sessions stored in Supabase with RLS — users only see their own data.
 - `expo-file-system` — Read recorded audio as base64
 - `expo-localization` — Device language/region detection
 - `expo-secure-store` — Secure storage for user API key
+- `expo-document-picker` — File picker for uploading documents, images, audio
+- `pdf-parse` — Server-side PDF text extraction
 - `openai` — OpenAI API client (via Replit AI Integrations)
