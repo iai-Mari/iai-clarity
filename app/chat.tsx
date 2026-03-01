@@ -207,22 +207,35 @@ export default function ChatScreen() {
       setMessages((prev) => [userMsg, ...prev]);
 
       let base64: string;
-      if (Platform.OS === "web") {
-        const resp = await globalThis.fetch(asset.uri);
-        const blob = await resp.blob();
-        const reader = new FileReader();
-        base64 = await new Promise<string>((resolve, reject) => {
-          reader.onloadend = () => {
-            const r = reader.result as string;
-            resolve(r.split(",")[1]);
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-      } else {
-        base64 = await FileSystem.readAsStringAsync(asset.uri, {
-          encoding: "base64",
-        });
+      try {
+        if (Platform.OS === "web") {
+          const resp = await globalThis.fetch(asset.uri);
+          const blob = await resp.blob();
+          const reader = new FileReader();
+          base64 = await new Promise<string>((resolve, reject) => {
+            reader.onloadend = () => {
+              const r = reader.result as string;
+              resolve(r.split(",")[1]);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+        } else {
+          let fileUri = asset.uri;
+          if (!fileUri.startsWith("file://") && !fileUri.startsWith("content://")) {
+            fileUri = "file://" + fileUri;
+          }
+          base64 = await FileSystem.readAsStringAsync(fileUri, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+        }
+      } catch (readErr: any) {
+        console.error("File read error:", readErr);
+        throw new Error(t("upload_error"));
+      }
+
+      if (!base64 || base64.length === 0) {
+        throw new Error(t("upload_error"));
       }
 
       let userApiKey: string | undefined;

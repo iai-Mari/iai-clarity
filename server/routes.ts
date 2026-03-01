@@ -372,8 +372,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (mimeStr === "application/pdf") {
         try {
           extractedText = await extractPdfText(buffer);
+          console.log(`PDF text extraction succeeded: ${extractedText.length} chars`);
         } catch (pdfErr: any) {
-          console.error("PDF text extraction failed, trying vision fallback:", pdfErr?.message);
+          console.error("PDF text extraction failed:", pdfErr?.message);
+          extractedText = "";
+        }
+        if (!extractedText) {
+          console.log("No text from pdf-parse, falling back to GPT vision for PDF");
           try {
             const base64Pdf = `data:application/pdf;base64,${file_data}`;
             const visionClient = profile.tier === "own_key" ? aiClient : openai;
@@ -391,6 +396,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               max_completion_tokens: 4096,
             });
             extractedText = visionRes.choices[0]?.message?.content?.trim() ?? "";
+            console.log(`PDF vision extraction got: ${extractedText.length} chars`);
           } catch (visionErr: any) {
             console.error("PDF vision fallback also failed:", visionErr?.message);
             return res.status(400).json({ error: "Could not read PDF content. Try uploading a text-based PDF." });
