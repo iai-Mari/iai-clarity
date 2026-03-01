@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
-  FlatList,
+  ScrollView,
   Pressable,
   StyleSheet,
   Platform,
@@ -22,10 +22,10 @@ import Colors from "@/constants/colors";
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function TopicCard({ topic, index, t }: { topic: DashboardTopic; index: number; t: (key: string) => string }) {
+function TopicRow({ topic, t, isLast }: { topic: DashboardTopic; t: (k: string) => string; isLast: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"ideas" | "decisions" | "assumptions">("ideas");
 
@@ -33,101 +33,93 @@ function TopicCard({ topic, index, t }: { topic: DashboardTopic; index: number; 
     : activeTab === "decisions" ? topic.decisions
     : topic.assumptions;
 
+  const ideaCount = topic.ideas.length;
+  const decisionCount = topic.decisions.length;
+  const assumptionCount = topic.assumptions.length;
+
   return (
-    <View>
-      <Pressable
-        style={[styles.card, expanded && styles.cardExpanded]}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setExpanded((v) => !v);
-        }}
-      >
-        <View style={styles.cardHeader}>
-          <View style={styles.cardTitleRow}>
-            <View style={styles.topicIcon}>
-              <Feather name="layers" size={14} color={Colors.ACCENT} />
-            </View>
-            <View style={styles.cardTitleInfo}>
-              <Text style={styles.topicName}>{topic.topic}</Text>
-              <Text style={styles.sessionCount}>
-                {topic.session_count} {t("dashboard_sessions")} · {t("dashboard_last_active")} {formatDate(topic.latest_date)}
-              </Text>
-            </View>
+    <Pressable
+      style={[styles.topicRow, !isLast && styles.topicRowBorder]}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        setExpanded((v) => !v);
+      }}
+    >
+      <View style={styles.topicRowHeader}>
+        <View style={styles.topicRowLeft}>
+          <Text style={styles.topicRowName} numberOfLines={1}>{topic.topic}</Text>
+          <View style={styles.topicRowMeta}>
+            <Text style={styles.topicRowDate}>{formatDate(topic.latest_date)}</Text>
+            <View style={styles.metaDot} />
+            <Text style={styles.topicRowDate}>{topic.session_count} {t("dashboard_sessions")}</Text>
           </View>
-          <Feather
-            name={expanded ? "chevron-up" : "chevron-down"}
-            size={16}
-            color={Colors.TEXT_MUTED}
-          />
         </View>
-
-        {!expanded && topic.ideas.length > 0 && (
-          <Text style={styles.previewText} numberOfLines={2}>
-            {topic.ideas[0]}
-          </Text>
-        )}
-
-        {expanded && (
-          <View style={styles.expandedContent}>
-            <View style={styles.tabRow}>
-              {(["ideas", "decisions", "assumptions"] as const).map((tab) => {
-                const count = tab === "ideas" ? topic.ideas.length
-                  : tab === "decisions" ? topic.decisions.length
-                  : topic.assumptions.length;
-                const label = tab === "ideas" ? t("dashboard_ideas")
-                  : tab === "decisions" ? t("dashboard_decisions")
-                  : t("dashboard_assumptions");
-                return (
-                  <Pressable
-                    key={tab}
-                    style={[styles.tab, activeTab === tab && styles.tabActive]}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setActiveTab(tab);
-                    }}
-                  >
-                    <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-                      {label} ({count})
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {tabData.length > 0 ? (
-              <View style={styles.itemList}>
-                {tabData.map((item, i) => (
-                  <View key={i} style={styles.itemRow}>
-                    <View style={[styles.dot, activeTab === "assumptions" && { backgroundColor: Colors.TEXT_SECONDARY }]} />
-                    <Text style={styles.itemText}>{item}</Text>
-                  </View>
-                ))}
+        <View style={styles.topicRowRight}>
+          <View style={styles.badgeRow}>
+            {ideaCount > 0 && (
+              <View style={styles.badge}>
+                <Feather name="zap" size={9} color={Colors.ACCENT} />
+                <Text style={styles.badgeText}>{ideaCount}</Text>
               </View>
-            ) : (
-              <Text style={styles.emptyTab}>—</Text>
             )}
-
-            {topic.sessions.length > 1 && (
-              <View style={styles.timelineSection}>
-                <Text style={styles.timelineLabel}>{t("dashboard_timeline")}</Text>
-                {topic.sessions.slice(0, 5).map((s, i) => (
-                  <View key={s.id} style={styles.timelineItem}>
-                    <View style={styles.timelineDot} />
-                    {i < Math.min(topic.sessions.length, 5) - 1 && <View style={styles.timelineLine} />}
-                    <View style={styles.timelineContent}>
-                      <Text style={styles.timelineDate}>{formatDate(s.date)}</Text>
-                      <Text style={styles.timelineText} numberOfLines={2}>
-                        {s.summary || s.user_message}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
+            {decisionCount > 0 && (
+              <View style={[styles.badge, styles.badgeGreen]}>
+                <Feather name="check-circle" size={9} color="#6BCB77" />
+                <Text style={[styles.badgeText, { color: "#6BCB77" }]}>{decisionCount}</Text>
+              </View>
+            )}
+            {assumptionCount > 0 && (
+              <View style={[styles.badge, styles.badgeOrange]}>
+                <Feather name="alert-triangle" size={9} color="#FFB74D" />
+                <Text style={[styles.badgeText, { color: "#FFB74D" }]}>{assumptionCount}</Text>
               </View>
             )}
           </View>
-        )}
-      </Pressable>
-    </View>
+          <Feather name={expanded ? "chevron-up" : "chevron-down"} size={14} color={Colors.TEXT_MUTED} />
+        </View>
+      </View>
+
+      {expanded && (
+        <View style={styles.expandedContent}>
+          <View style={styles.tabRow}>
+            {(["ideas", "decisions", "assumptions"] as const).map((tab) => {
+              const count = tab === "ideas" ? ideaCount : tab === "decisions" ? decisionCount : assumptionCount;
+              const label = tab === "ideas" ? t("dashboard_ideas") : tab === "decisions" ? t("dashboard_decisions") : t("dashboard_assumptions");
+              return (
+                <Pressable
+                  key={tab}
+                  style={[styles.tab, activeTab === tab && styles.tabActive]}
+                  onPress={() => { Haptics.selectionAsync(); setActiveTab(tab); }}
+                >
+                  <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+                    {label} ({count})
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {tabData.length > 0 ? (
+            <View style={styles.itemList}>
+              {tabData.slice(0, 5).map((item, i) => (
+                <View key={i} style={styles.itemRow}>
+                  <View style={[
+                    styles.itemDot,
+                    activeTab === "decisions" && { backgroundColor: "#6BCB77" },
+                    activeTab === "assumptions" && { backgroundColor: "#FFB74D" },
+                  ]} />
+                  <Text style={styles.itemText} numberOfLines={2}>{item}</Text>
+                </View>
+              ))}
+              {tabData.length > 5 && (
+                <Text style={styles.moreText}>+{tabData.length - 5} more</Text>
+              )}
+            </View>
+          ) : (
+            <Text style={styles.emptyTab}>—</Text>
+          )}
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -135,6 +127,7 @@ function DashboardScreenInner() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { t } = useLocale();
+  const [showAll, setShowAll] = useState(false);
 
   const {
     data: topics,
@@ -148,30 +141,20 @@ function DashboardScreenInner() {
     enabled: !!session,
   });
 
+  const stats = useMemo(() => {
+    if (!topics?.length) return null;
+    const totalTopics = topics.length;
+    const totalSessions = topics.reduce((sum, tp) => sum + tp.session_count, 0);
+    const totalIdeas = topics.reduce((sum, tp) => sum + tp.ideas.length, 0);
+    const totalDecisions = topics.reduce((sum, tp) => sum + tp.decisions.length, 0);
+    const sorted = [...topics].sort((a, b) => b.session_count - a.session_count);
+    const topTopic = sorted[0];
+    return { totalTopics, totalSessions, totalIdeas, totalDecisions, topTopic };
+  }, [topics]);
+
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
-
-  const totalTopics = topics?.length ?? 0;
-  const totalSessions = topics?.reduce((sum, tp) => sum + tp.session_count, 0) ?? 0;
-  const mostRecent = topics?.length
-    ? topics.reduce((latest, tp) => (tp.latest_date > latest ? tp.latest_date : latest), topics[0].latest_date)
-    : null;
-
-  const StatsHeader = totalTopics > 0 ? (
-    <View style={styles.statsRow}>
-      <View style={styles.statCard}>
-        <Text style={styles.statValue}>{totalTopics}</Text>
-        <Text style={styles.statLabel}>{t("dashboard_stats_topics")}</Text>
-      </View>
-      <View style={styles.statCard}>
-        <Text style={styles.statValue}>{totalSessions}</Text>
-        <Text style={styles.statLabel}>{t("dashboard_stats_sessions")}</Text>
-      </View>
-      <View style={styles.statCard}>
-        <Text style={styles.statValue}>{mostRecent ? formatDate(mostRecent) : "—"}</Text>
-        <Text style={styles.statLabel}>{t("dashboard_stats_recent")}</Text>
-      </View>
-    </View>
-  ) : null;
+  const displayTopics = showAll ? topics : topics?.slice(0, 5);
+  const hasMore = (topics?.length ?? 0) > 5;
 
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
@@ -195,31 +178,80 @@ function DashboardScreenInner() {
             <Text style={styles.retryText}>{t("retry")}</Text>
           </Pressable>
         </View>
+      ) : !topics?.length ? (
+        <View style={styles.centered}>
+          <Feather name="grid" size={28} color={Colors.TEXT_MUTED} />
+          <Text style={styles.emptyMsg}>{t("dashboard_no_topics")}</Text>
+        </View>
       ) : (
-        <FlatList
-          data={topics}
-          keyExtractor={(item, index) => `${item.topic}-${index}`}
-          renderItem={({ item, index }) => <TopicCard topic={item} index={index} t={t} />}
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 16) },
-          ]}
+        <ScrollView
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={StatsHeader}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 24) },
+          ]}
           refreshControl={
-            <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={refetch}
-              tintColor={Colors.ACCENT}
-            />
+            <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={Colors.ACCENT} />
           }
-          ListEmptyComponent={
-            <View style={styles.centered}>
-              <Feather name="grid" size={28} color={Colors.TEXT_MUTED} />
-              <Text style={styles.emptyMsg}>{t("dashboard_no_topics")}</Text>
+        >
+          {stats && (
+            <View style={styles.insightsSection}>
+              <View style={styles.statsGrid}>
+                <View style={styles.statCard}>
+                  <Text style={styles.statValue}>{stats.totalTopics}</Text>
+                  <Text style={styles.statLabel}>{t("dashboard_stats_topics")}</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={styles.statValue}>{stats.totalSessions}</Text>
+                  <Text style={styles.statLabel}>{t("dashboard_stats_sessions")}</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={[styles.statValue, { color: Colors.ACCENT }]}>{stats.totalIdeas}</Text>
+                  <Text style={styles.statLabel}>{t("dashboard_total_ideas")}</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={[styles.statValue, { color: "#6BCB77" }]}>{stats.totalDecisions}</Text>
+                  <Text style={styles.statLabel}>{t("dashboard_total_decisions")}</Text>
+                </View>
+              </View>
+
+              {stats.topTopic && (
+                <View style={styles.topTopicCard}>
+                  <Text style={styles.topTopicLabel}>{t("dashboard_top_topic")}</Text>
+                  <Text style={styles.topTopicName}>{stats.topTopic.topic}</Text>
+                  <Text style={styles.topTopicMeta}>
+                    {stats.topTopic.session_count} {t("dashboard_sessions")} · {stats.topTopic.ideas.length} {t("dashboard_ideas").toLowerCase()} · {stats.topTopic.decisions.length} {t("dashboard_decisions").toLowerCase()}
+                  </Text>
+                </View>
+              )}
             </View>
-          }
-        />
+          )}
+
+          <View style={styles.topicListCard}>
+            {displayTopics?.map((topic, i) => (
+              <TopicRow
+                key={`${topic.topic}-${i}`}
+                topic={topic}
+                t={t}
+                isLast={i === (displayTopics?.length ?? 0) - 1 && !hasMore}
+              />
+            ))}
+            {hasMore && (
+              <Pressable
+                style={styles.showAllBtn}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setShowAll((v) => !v);
+                }}
+              >
+                <Text style={styles.showAllText}>
+                  {showAll ? t("dashboard_show_less") : `${t("dashboard_show_all")} (${topics?.length})`}
+                </Text>
+                <Feather name={showAll ? "chevron-up" : "chevron-down"} size={14} color={Colors.ACCENT} />
+              </Pressable>
+            )}
+          </View>
+        </ScrollView>
       )}
     </View>
   );
@@ -252,37 +284,9 @@ const styles = StyleSheet.create({
     color: Colors.TEXT_PRIMARY,
     letterSpacing: -0.2,
   },
-  statsRow: {
-    flexDirection: "row" as const,
-    gap: 10,
-    marginBottom: 8,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: Colors.SURFACE,
-    borderRadius: 12,
-    padding: 14,
-    alignItems: "center" as const,
-    borderWidth: 1,
-    borderColor: Colors.BORDER,
-  },
-  statValue: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 18,
-    color: Colors.TEXT_PRIMARY,
-    letterSpacing: -0.3,
-  },
-  statLabel: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 11,
-    color: Colors.TEXT_SECONDARY,
-    marginTop: 2,
-    letterSpacing: 0.2,
-  },
-  listContent: {
+  scrollContent: {
     padding: 16,
-    gap: 12,
-    flexGrow: 1,
+    gap: 16,
   },
   centered: {
     flex: 1,
@@ -317,72 +321,153 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.TEXT_PRIMARY,
   },
-  card: {
+  insightsSection: {
+    gap: 12,
+  },
+  statsGrid: {
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
+    gap: 10,
+  },
+  statCard: {
+    width: "47%" as any,
+    flexGrow: 1,
+    backgroundColor: Colors.SURFACE,
+    borderRadius: 12,
+    padding: 14,
+    alignItems: "center" as const,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+  },
+  statValue: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 22,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -0.3,
+  },
+  statLabel: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: Colors.TEXT_SECONDARY,
+    marginTop: 2,
+    letterSpacing: 0.2,
+  },
+  topTopicCard: {
+    backgroundColor: Colors.SURFACE,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(200,180,255,0.15)",
+    gap: 4,
+  },
+  topTopicLabel: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 10,
+    color: Colors.ACCENT,
+    letterSpacing: 0.8,
+    textTransform: "uppercase" as const,
+  },
+  topTopicName: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 16,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -0.2,
+  },
+  topTopicMeta: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_SECONDARY,
+  },
+  topicListCard: {
     backgroundColor: Colors.SURFACE,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: Colors.BORDER,
-    padding: 16,
+    overflow: "hidden" as const,
+  },
+  topicRow: {
+    padding: 14,
     gap: 10,
   },
-  cardExpanded: {
-    borderColor: "rgba(200,180,255,0.2)",
+  topicRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.BORDER,
   },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  topicRowHeader: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    justifyContent: "space-between" as const,
   },
-  cardTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flex: 1,
-  },
-  topicIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: Colors.ACCENT_DIM,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardTitleInfo: {
+  topicRowLeft: {
     flex: 1,
     gap: 2,
+    marginRight: 12,
   },
-  topicName: {
+  topicRowName: {
     fontFamily: "Inter_600SemiBold",
-    fontSize: 15,
+    fontSize: 14,
     color: Colors.TEXT_PRIMARY,
     letterSpacing: -0.2,
   },
-  sessionCount: {
+  topicRowMeta: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 6,
+  },
+  metaDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: Colors.TEXT_MUTED,
+  },
+  topicRowDate: {
     fontFamily: "Inter_400Regular",
     fontSize: 11,
     color: Colors.TEXT_MUTED,
   },
-  previewText: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 13,
-    color: Colors.TEXT_SECONDARY,
-    lineHeight: 20,
+  topicRowRight: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 8,
+  },
+  badgeRow: {
+    flexDirection: "row" as const,
+    gap: 4,
+  },
+  badge: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 3,
+    backgroundColor: Colors.ACCENT_DIM,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  badgeGreen: {
+    backgroundColor: "rgba(107,203,119,0.12)",
+  },
+  badgeOrange: {
+    backgroundColor: "rgba(255,183,77,0.12)",
+  },
+  badgeText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 10,
+    color: Colors.ACCENT,
   },
   expandedContent: {
-    gap: 14,
-    marginTop: 4,
+    gap: 10,
     borderTopWidth: 1,
     borderTopColor: Colors.BORDER,
-    paddingTop: 14,
+    paddingTop: 10,
   },
   tabRow: {
-    flexDirection: "row",
+    flexDirection: "row" as const,
     gap: 6,
   },
   tab: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
     backgroundColor: Colors.SURFACE_2,
     borderWidth: 1,
     borderColor: Colors.BORDER,
@@ -400,89 +485,55 @@ const styles = StyleSheet.create({
     color: Colors.ACCENT,
   },
   itemList: {
-    gap: 8,
+    gap: 6,
   },
   itemRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
+    flexDirection: "row" as const,
+    alignItems: "flex-start" as const,
     gap: 8,
     paddingLeft: 2,
   },
-  dot: {
+  itemDot: {
     width: 5,
     height: 5,
     borderRadius: 3,
     backgroundColor: Colors.ACCENT,
-    marginTop: 7,
+    marginTop: 6,
     flexShrink: 0,
   },
   itemText: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,
     color: Colors.TEXT_PRIMARY,
-    lineHeight: 20,
+    lineHeight: 18,
     flex: 1,
+  },
+  moreText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_MUTED,
+    paddingLeft: 14,
   },
   emptyTab: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,
     color: Colors.TEXT_MUTED,
-    textAlign: "center",
+    textAlign: "center" as const,
     paddingVertical: 8,
   },
-  timelineSection: {
-    gap: 8,
+  showAllBtn: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    gap: 6,
+    padding: 14,
     borderTopWidth: 1,
     borderTopColor: Colors.BORDER,
-    paddingTop: 12,
   },
-  timelineLabel: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 11,
-    color: Colors.TEXT_MUTED,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
-    marginBottom: 4,
-  },
-  timelineItem: {
-    flexDirection: "row",
-    gap: 10,
-    minHeight: 36,
-  },
-  timelineDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.ACCENT_DIM,
-    borderWidth: 1.5,
-    borderColor: Colors.ACCENT,
-    marginTop: 4,
-    zIndex: 1,
-  },
-  timelineLine: {
-    position: "absolute",
-    left: 3,
-    top: 12,
-    bottom: -4,
-    width: 1.5,
-    backgroundColor: Colors.BORDER,
-  },
-  timelineContent: {
-    flex: 1,
-    gap: 2,
-    paddingBottom: 8,
-  },
-  timelineDate: {
+  showAllText: {
     fontFamily: "Inter_500Medium",
-    fontSize: 10,
-    color: Colors.TEXT_MUTED,
-    letterSpacing: 0.3,
-  },
-  timelineText: {
-    fontFamily: "Inter_400Regular",
     fontSize: 13,
-    color: Colors.TEXT_SECONDARY,
-    lineHeight: 19,
+    color: Colors.ACCENT,
   },
 });
 

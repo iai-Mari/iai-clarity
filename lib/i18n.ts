@@ -90,6 +90,11 @@ export const translations: Record<string, Record<string, string>> = {
     dashboard_stats_topics: "Topics",
     dashboard_stats_sessions: "Sessions",
     dashboard_stats_recent: "Most recent",
+    dashboard_top_topic: "Most explored",
+    dashboard_total_ideas: "Ideas captured",
+    dashboard_total_decisions: "Decisions made",
+    dashboard_show_all: "Show all topics",
+    dashboard_show_less: "Show less",
   },
   pt: {
     tagline: "Seu pensamento, afiado.",
@@ -182,6 +187,11 @@ export const translations: Record<string, Record<string, string>> = {
     dashboard_stats_topics: "Tópicos",
     dashboard_stats_sessions: "Sessões",
     dashboard_stats_recent: "Mais recente",
+    dashboard_top_topic: "Mais explorado",
+    dashboard_total_ideas: "Ideias capturadas",
+    dashboard_total_decisions: "Decisões tomadas",
+    dashboard_show_all: "Ver todos os tópicos",
+    dashboard_show_less: "Ver menos",
   },
   da: {
     tagline: "Din tænkning, skærpet.",
@@ -274,6 +284,11 @@ export const translations: Record<string, Record<string, string>> = {
     dashboard_stats_topics: "Emner",
     dashboard_stats_sessions: "Sessioner",
     dashboard_stats_recent: "Seneste",
+    dashboard_top_topic: "Mest udforsket",
+    dashboard_total_ideas: "Idéer fanget",
+    dashboard_total_decisions: "Beslutninger truffet",
+    dashboard_show_all: "Vis alle emner",
+    dashboard_show_less: "Vis færre",
   },
 };
 
