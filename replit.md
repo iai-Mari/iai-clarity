@@ -151,7 +151,8 @@ Environment variables for the native build are embedded in `eas.json` under each
 The submit section was removed from `eas.json` — submit credentials should be provided via `eas submit` CLI flags or EAS Secrets.
 
 **Crash-proofing (Build 4+)**:
-- `newArchEnabled: false` in app.json — disables React Native New Architecture (common crash cause with native modules)
+- `react-native-reanimated` REMOVED entirely — replaced all animations with plain `View` components (reanimated required New Arch and caused build failures)
+- `newArchEnabled: true` in app.json (required by SDK 54)
 - `_layout.tsx` uses synchronous `require()` with try/catch for `GestureHandlerRootView` and `KeyboardProvider` — if either native module fails, the app still renders
 - `MinimalErrorBoundary` class component catches any render error and shows a dark fallback screen instead of crashing
 - `supabase.ts` has double try/catch around client creation with placeholder fallback
@@ -167,7 +168,6 @@ SDK 54 compatible native module versions:
 - `@supabase/supabase-js` — Auth + database client
 - `@expo-google-fonts/inter` — Inter font family
 - `react-native-keyboard-controller` — Keyboard handling
-- `react-native-reanimated` — Animations
 - `expo-haptics` — Haptic feedback
 - `expo-av` — Audio recording (deprecated but functional in SDK 54)
 - `expo-file-system` — Read recorded audio as base64

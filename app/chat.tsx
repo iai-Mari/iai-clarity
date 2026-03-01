@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
-import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { Audio } from "expo-av";
 import * as FileSystem from "expo-file-system/legacy";
 import * as SecureStore from "expo-secure-store";
@@ -38,17 +37,17 @@ interface Message {
 
 function UserBubble({ text }: { text: string }) {
   return (
-    <Animated.View entering={FadeInDown.duration(300)} style={styles.userBubbleWrap}>
+    <View style={styles.userBubbleWrap}>
       <View style={styles.userBubble}>
         <Text style={styles.userBubbleText}>{text}</Text>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
 function AIBubble({ text, question, topic, connectedThoughts, connectedLabel }: { text: string; question?: string; topic?: string; connectedThoughts?: string[]; connectedLabel: string }) {
   return (
-    <Animated.View entering={FadeInDown.duration(300)} style={styles.aiBubbleWrap}>
+    <View style={styles.aiBubbleWrap}>
       {topic ? (
         <View style={styles.topicChip}>
           <Text style={styles.topicText}>{topic}</Text>
@@ -71,16 +70,16 @@ function AIBubble({ text, question, topic, connectedThoughts, connectedLabel }: 
           ))}
         </View>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }
 
 function TypingIndicator({ label }: { label: string }) {
   return (
-    <Animated.View entering={FadeInDown.duration(200)} style={[styles.typingWrap, { transform: [{ scaleY: -1 }] }]}>
+    <View style={[styles.typingWrap, { transform: [{ scaleY: -1 }] }]}>
       <ActivityIndicator size="small" color={Colors.ACCENT} />
       <Text style={styles.typingText}>{label}</Text>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -361,12 +360,12 @@ export default function ChatScreen() {
       </View>
 
       {messages.length === 0 && !sending ? (
-        <Animated.View entering={FadeInUp.duration(500)} style={styles.emptyState}>
+        <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>{t("clear_mind")}</Text>
           <Text style={styles.emptySubtitle}>
             {t("clear_mind_sub")}
           </Text>
-        </Animated.View>
+        </View>
       ) : (
         <FlatList
           ref={flatListRef}

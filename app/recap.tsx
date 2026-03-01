@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
-import Animated, { FadeInDown } from "react-native-reanimated";
 import { fetchRecap, RecapSession } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
@@ -30,7 +29,7 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <Animated.View entering={FadeInDown.duration(300).delay(index * 50)}>
+    <View>
       <Pressable
         style={[styles.card, expanded && styles.cardExpanded]}
         onPress={() => {
@@ -102,7 +101,7 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
           </View>
         )}
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 

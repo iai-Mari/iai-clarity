@@ -14,7 +14,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
-import Animated, { FadeInDown } from "react-native-reanimated";
 import { fetchDashboardTopics, DashboardTopic } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
@@ -34,7 +33,7 @@ function TopicCard({ topic, index, t }: { topic: DashboardTopic; index: number; 
     : topic.assumptions;
 
   return (
-    <Animated.View entering={FadeInDown.duration(300).delay(index * 60)}>
+    <View>
       <Pressable
         style={[styles.card, expanded && styles.cardExpanded]}
         onPress={() => {
@@ -127,7 +126,7 @@ function TopicCard({ topic, index, t }: { topic: DashboardTopic; index: number; 
           </View>
         )}
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
