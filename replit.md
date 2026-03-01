@@ -7,7 +7,7 @@ An AI thinking companion with memory. The AI does NOT motivate or comfort — it
 - **Backend**: Node.js + Express (TypeScript), port 5000
 - **Frontend**: React Native + Expo Router, port 8082
 - **Database/Auth**: Supabase (Postgres + email/password auth + pgvector)
-- **AI**: OpenAI GPT-5.2 via Replit AI Integrations (own_key tier uses gpt-4o-mini)
+- **AI**: OpenAI gpt-4o-mini via Replit AI Integrations (all tiers)
 - **Speech-to-Text**: OpenAI gpt-4o-mini-transcribe via backend
 
 ## Project Structure
@@ -18,6 +18,7 @@ app/
   index.tsx          # Login screen (checks onboarding first)
   onboarding.tsx     # 3-slide onboarding flow (first launch only)
   chat.tsx           # Chat screen (main thinking interface + voice input)
+  dashboard.tsx      # Topic Dashboard — ideas grouped by topic with timeline
   recap.tsx          # Session history with topic filtering
   profile.tsx        # Profile/settings (name, email, plan, language, API key)
   paywall.tsx        # Paywall screen (shown when free limit reached)
@@ -92,6 +93,11 @@ Frontend env vars (passed via Start Frontend workflow command):
 - Query: `?topic=string` (optional filter)
 - Returns: last 20 sessions ordered by date
 
+### GET /api/dashboard/topics
+- Auth: Bearer token
+- Returns: array of `{ topic, session_count, latest_date, ideas[], decisions[], assumptions[], sessions[] }`
+- Groups all sessions by topic, sorted by session count (most active first)
+
 ### GET /api/me
 - Auth: Bearer token
 - Returns: `{ tier, language, name, email, messages_this_month, free_limit }`
@@ -115,7 +121,8 @@ Frontend env vars (passed via Start Frontend workflow command):
 - **Onboarding**: 3-slide intro shown on first launch, before login.
 - **Profile Page**: Accessible by tapping iAI logo. Shows email, editable name, plan info, language toggle, API key input, upgrade button, sign out.
 - **Paywall**: Shown when free limit hit (402 from backend). Three cards: Subscribe, BYOK, Stay Free. Subscribe opens payment modal with Denmark/Brazil/Other tabs.
-- **Semantic Memory**: Messages embedded with text-embedding-3-small. After 3+ sessions, semantically similar past thinking injected into AI context.
+- **Topic Dashboard**: Groups sessions by topic, shows ideas/decisions/assumptions per topic with visual timeline. Accessible via grid icon in chat header.
+- **Semantic Memory**: Messages embedded with text-embedding-3-small. Semantically similar past thinking injected into AI context with dates, decisions, and user quotes for stronger cross-session connections.
 - **Voice Input**: Tap mic to record (16kHz mono 32kbps), tap again to stop. Transcribed via Whisper.
 - **iAI™ Branding**: Bold "iAI" with superscript TM, 3D emboss container. Logo in chat navigates to profile.
 

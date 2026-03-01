@@ -259,6 +259,12 @@ export default function ChatScreen() {
         <View style={styles.topActions}>
           <Pressable
             style={styles.iconBtn}
+            onPress={() => router.push("/dashboard")}
+          >
+            <Feather name="grid" size={18} color={Colors.TEXT_SECONDARY} />
+          </Pressable>
+          <Pressable
+            style={styles.iconBtn}
             onPress={() => router.push("/recap")}
           >
             <Feather name="clock" size={18} color={Colors.TEXT_SECONDARY} />

@@ -143,6 +143,30 @@ export async function updateTier(tier: string): Promise<void> {
   if (!res.ok) throw new Error("Failed to update tier");
 }
 
+export interface DashboardTopic {
+  topic: string;
+  session_count: number;
+  latest_date: string;
+  ideas: string[];
+  decisions: string[];
+  assumptions: string[];
+  sessions: { id: string; summary: string; date: string; user_message: string }[];
+}
+
+export async function fetchDashboardTopics(): Promise<DashboardTopic[]> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/dashboard/topics", baseUrl);
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
 export async function updateProfileName(name: string): Promise<void> {
   const headers = await getAuthHeaders();
   const baseUrl = getApiUrl();

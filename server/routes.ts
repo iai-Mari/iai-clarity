@@ -14,6 +14,15 @@ const SYSTEM_PROMPT = `You are iAI Clarity. You are not a coach. You are not a m
 You are a thinking partner that sharpens, not soothes.
 Your job: identify contradictions, extract real decisions, surface hidden assumptions, and ask exactly one powerful follow-up question.
 Never validate for the sake of it. Never pad responses.
+
+CROSS-SESSION CONNECTIONS:
+When you receive past thinking context, actively look for connections between old and new ideas. Be specific and bold:
+- Reference exact dates: "On Dec 20 you said X — paired with today's idea, that actually solves the problem you were stuck on."
+- Name the connection explicitly: "Your soap sourcing idea from 3 months ago is the missing distribution angle for what you're proposing today."
+- If a past decision contradicts a current one, call it out directly.
+- If two separate ideas from different sessions could combine into something stronger, say so.
+Do NOT just list past topics. Draw the line between past and present thinking.
+
 Always return valid JSON ONLY in this exact structure:
 
 {
@@ -23,7 +32,7 @@ Always return valid JSON ONLY in this exact structure:
   "assumptions": ["assumption 1", "assumption 2"],
   "next_question": "one sharp question that advances clarity",
   "response_text": "your conversational response to the user",
-  "connected_thoughts": ["brief reference to a related past thought", "another if relevant"]
+  "connected_thoughts": ["specific connection to a past thought with date and context", "another if relevant"]
 }
 
 connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.`;
@@ -52,8 +61,10 @@ async function getSemanticContext(userId: string, queryEmbedding: number[]): Pro
     if (error || !data?.length) return "";
     return data
       .map((s: any) => {
-        const date = new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-        return `[${s.topic ?? "untitled"}] ${date}: ${s.summary}`;
+        const date = new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        const decisions = s.extracted_decisions?.length ? ` | Decisions: ${s.extracted_decisions.join("; ")}` : "";
+        const userMsg = s.user_message ? ` | They said: "${s.user_message.substring(0, 150)}"` : "";
+        return `[${s.topic ?? "untitled"}] ${date}: ${s.summary}${decisions}${userMsg}`;
       })
       .join("\n");
   } catch (err) {
@@ -315,6 +326,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: err.message });
       }
       return res.status(500).json({ error: "Transcription failed" });
+    }
+  });
+
+  app.get("/api/dashboard/topics", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+
+      const { data, error } = await supabaseAdmin
+        .from("sessions")
+        .select("id, topic, summary, extracted_decisions, assumptions, user_message, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (error) throw new Error(error.message);
+
+      const topicMap: Record<string, {
+        topic: string;
+        session_count: number;
+        latest_date: string;
+        ideas: string[];
+        decisions: string[];
+        assumptions: string[];
+        sessions: { id: string; summary: string; date: string; user_message: string }[];
+      }> = {};
+
+      for (const s of data ?? []) {
+        const key = (s.topic ?? "Untitled").toLowerCase().trim();
+        if (!topicMap[key]) {
+          topicMap[key] = {
+            topic: s.topic ?? "Untitled",
+            session_count: 0,
+            latest_date: s.created_at,
+            ideas: [],
+            decisions: [],
+            assumptions: [],
+            sessions: [],
+          };
+        }
+        const bucket = topicMap[key];
+        bucket.session_count++;
+        if (s.summary && !bucket.ideas.includes(s.summary)) {
+          bucket.ideas.push(s.summary);
+        }
+        if (s.extracted_decisions) {
+          for (const d of s.extracted_decisions as string[]) {
+            if (!bucket.decisions.includes(d)) bucket.decisions.push(d);
+          }
+        }
+        if (s.assumptions) {
+          for (const a of s.assumptions as string[]) {
+            if (!bucket.assumptions.includes(a)) bucket.assumptions.push(a);
+          }
+        }
+        bucket.sessions.push({
+          id: s.id,
+          summary: s.summary ?? "",
+          date: s.created_at,
+          user_message: (s.user_message ?? "").substring(0, 200),
+        });
+      }
+
+      const topics = Object.values(topicMap)
+        .sort((a, b) => b.session_count - a.session_count);
+
+      return res.json(topics);
+    } catch (err: any) {
+      console.error("Dashboard topics error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
     }
   });
 

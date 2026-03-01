@@ -30,6 +30,7 @@ function RootLayoutNav() {
       <Stack.Screen name="recap" />
       <Stack.Screen name="profile" />
       <Stack.Screen name="paywall" />
+      <Stack.Screen name="dashboard" />
     </Stack>
   );
 }
