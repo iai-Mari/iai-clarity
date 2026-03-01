@@ -15,7 +15,11 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.getiai.clarity"
+      "bundleIdentifier": "com.getiai.clarity",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "iAI Clarity uses the microphone to transcribe your voice into text for thinking sessions.",
+        "UIBackgroundModes": []
+      }
     },
     "android": {
       "package": "com.getiai.clarity",
