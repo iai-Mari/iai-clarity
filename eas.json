@@ -9,12 +9,22 @@
       "distribution": "internal",
       "ios": {
         "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6eGNjcWVkYmRmaGxmbHltZmt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNjQ2MDgsImV4cCI6MjA4Nzg0MDYwOH0.GTdl8wK8vqOJvqOUOUdWQb28Bi42T_VWnnyXWVWscEA",
+        "EXPO_PUBLIC_DOMAIN": "ddfff652-07b5-4104-8575-049ae1b05ef2-00-1j5fjqh4ljamt.janeway.replit.dev:5000"
       }
     },
     "preview": {
       "distribution": "internal",
       "ios": {
         "buildConfiguration": "Release"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6eGNjcWVkYmRmaGxmbHltZmt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNjQ2MDgsImV4cCI6MjA4Nzg0MDYwOH0.GTdl8wK8vqOJvqOUOUdWQb28Bi42T_VWnnyXWVWscEA",
+        "EXPO_PUBLIC_DOMAIN": "ddfff652-07b5-4104-8575-049ae1b05ef2-00-1j5fjqh4ljamt.janeway.replit.dev:5000"
       }
     },
     "production": {
@@ -22,15 +32,11 @@
       "ios": {
         "buildConfiguration": "Release"
       },
-      "autoIncrement": true
-    }
-  },
-  "submit": {
-    "production": {
-      "ios": {
-        "appleId": "",
-        "ascAppId": "",
-        "appleTeamId": ""
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6eGNjcWVkYmRmaGxmbHltZmt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNjQ2MDgsImV4cCI6MjA4Nzg0MDYwOH0.GTdl8wK8vqOJvqOUOUdWQb28Bi42T_VWnnyXWVWscEA",
+        "EXPO_PUBLIC_DOMAIN": "ddfff652-07b5-4104-8575-049ae1b05ef2-00-1j5fjqh4ljamt.janeway.replit.dev:5000"
       }
     }
   }

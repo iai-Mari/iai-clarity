@@ -38,7 +38,9 @@
       ],
       "expo-font",
       "expo-web-browser",
-      "expo-document-picker"
+      "expo-document-picker",
+      "expo-secure-store",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

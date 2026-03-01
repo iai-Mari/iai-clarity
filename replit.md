@@ -141,6 +141,19 @@ Dark theme: near-black background (#0A0A0F), soft purple accent (#C8B4FF), Inter
 Chat uses inverted FlatList for native messaging feel.
 Sessions stored in Supabase with RLS — users only see their own data.
 
+## TestFlight / EAS Build Notes
+
+Environment variables for the native build are embedded in `eas.json` under each build profile's `env` section:
+- `EXPO_PUBLIC_SUPABASE_URL` — Supabase project URL
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon key (public, safe for client)
+- `EXPO_PUBLIC_DOMAIN` — Backend server domain (Replit dev domain:5000)
+
+The submit section was removed from `eas.json` — submit credentials should be provided via `eas submit` CLI flags or EAS Secrets.
+
+SDK 54 compatible native module versions:
+- `expo-document-picker@~14.0.8` (NOT v55 — wrong SDK)
+- `react-native-keyboard-controller@1.20.6` (NOT 1.18.5 — hooks crash with RN 0.81)
+
 ## Key Dependencies
 
 - `@supabase/supabase-js` — Auth + database client
