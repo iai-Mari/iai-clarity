@@ -12,7 +12,8 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuery } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query-client";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import { fetchRecap, RecapSession } from "@/lib/api";
@@ -105,7 +106,7 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
   );
 }
 
-export default function RecapScreen() {
+function RecapScreenInner() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { t } = useLocale();
@@ -439,3 +440,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+
+export default function RecapScreen() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RecapScreenInner />
+    </QueryClientProvider>
+  );
+}

@@ -11,7 +11,8 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuery } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query-client";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import { fetchDashboardTopics, DashboardTopic } from "@/lib/api";
@@ -130,7 +131,7 @@ function TopicCard({ topic, index, t }: { topic: DashboardTopic; index: number; 
   );
 }
 
-export default function DashboardScreen() {
+function DashboardScreenInner() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { t } = useLocale();
@@ -433,3 +434,11 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
 });
+
+export default function DashboardScreen() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <DashboardScreenInner />
+    </QueryClientProvider>
+  );
+}
