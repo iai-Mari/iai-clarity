@@ -85,6 +85,11 @@ export const translations: Record<string, Record<string, string>> = {
     dashboard_timeline: "Timeline",
     upload_error: "Could not process the uploaded file.",
     uploading: "Processing file...",
+    skip: "Skip",
+    new_topic: "New topic",
+    dashboard_stats_topics: "Topics",
+    dashboard_stats_sessions: "Sessions",
+    dashboard_stats_recent: "Most recent",
   },
   pt: {
     tagline: "Seu pensamento, afiado.",
@@ -172,6 +177,11 @@ export const translations: Record<string, Record<string, string>> = {
     dashboard_timeline: "Linha do tempo",
     upload_error: "Não foi possível processar o arquivo enviado.",
     uploading: "Processando arquivo...",
+    skip: "Pular",
+    new_topic: "Novo tópico",
+    dashboard_stats_topics: "Tópicos",
+    dashboard_stats_sessions: "Sessões",
+    dashboard_stats_recent: "Mais recente",
   },
   da: {
     tagline: "Din tænkning, skærpet.",
@@ -259,6 +269,11 @@ export const translations: Record<string, Record<string, string>> = {
     dashboard_timeline: "Tidslinje",
     upload_error: "Kunne ikke behandle den uploadede fil.",
     uploading: "Behandler fil...",
+    skip: "Spring over",
+    new_topic: "Nyt emne",
+    dashboard_stats_topics: "Emner",
+    dashboard_stats_sessions: "Sessioner",
+    dashboard_stats_recent: "Seneste",
   },
 };
 

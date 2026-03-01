@@ -344,6 +344,18 @@ export default function ChatScreen() {
           </View>
         </Pressable>
         <View style={styles.topActions}>
+          {messages.length > 0 && (
+            <Pressable
+              style={styles.iconBtn}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setMessages([]);
+                setInput("");
+              }}
+            >
+              <Feather name="edit" size={18} color={Colors.TEXT_SECONDARY} />
+            </Pressable>
+          )}
           <Pressable
             style={styles.iconBtn}
             onPress={() => router.push("/dashboard")}

@@ -56,8 +56,18 @@ export default function OnboardingScreen() {
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
   const bottomPad = insets.bottom + (Platform.OS === "web" ? 34 : 0);
 
+  const handleSkip = async () => {
+    await AsyncStorage.setItem("onboarding_complete", "true");
+    router.replace("/");
+  };
+
   return (
     <View style={[styles.container, { paddingTop: topPad, paddingBottom: bottomPad + 40 }]}>
+      {currentIndex < slides.length - 1 && (
+        <Pressable style={styles.skipBtn} onPress={handleSkip}>
+          <Text style={styles.skipText}>{t("skip")}</Text>
+        </Pressable>
+      )}
       <FlatList
         ref={flatListRef}
         data={slides}
@@ -168,5 +178,18 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     fontSize: 16,
     color: "#000",
+  },
+  skipBtn: {
+    position: "absolute" as const,
+    top: 0,
+    right: 20,
+    zIndex: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  skipText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 15,
+    color: Colors.TEXT_SECONDARY,
   },
 });

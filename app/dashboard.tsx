@@ -150,6 +150,29 @@ function DashboardScreenInner() {
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 
+  const totalTopics = topics?.length ?? 0;
+  const totalSessions = topics?.reduce((sum, tp) => sum + tp.session_count, 0) ?? 0;
+  const mostRecent = topics?.length
+    ? topics.reduce((latest, tp) => (tp.latest_date > latest ? tp.latest_date : latest), topics[0].latest_date)
+    : null;
+
+  const StatsHeader = totalTopics > 0 ? (
+    <View style={styles.statsRow}>
+      <View style={styles.statCard}>
+        <Text style={styles.statValue}>{totalTopics}</Text>
+        <Text style={styles.statLabel}>{t("dashboard_stats_topics")}</Text>
+      </View>
+      <View style={styles.statCard}>
+        <Text style={styles.statValue}>{totalSessions}</Text>
+        <Text style={styles.statLabel}>{t("dashboard_stats_sessions")}</Text>
+      </View>
+      <View style={styles.statCard}>
+        <Text style={styles.statValue}>{mostRecent ? formatDate(mostRecent) : "—"}</Text>
+        <Text style={styles.statLabel}>{t("dashboard_stats_recent")}</Text>
+      </View>
+    </View>
+  ) : null;
+
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
@@ -182,6 +205,7 @@ function DashboardScreenInner() {
             { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 16) },
           ]}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={StatsHeader}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -227,6 +251,33 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.TEXT_PRIMARY,
     letterSpacing: -0.2,
+  },
+  statsRow: {
+    flexDirection: "row" as const,
+    gap: 10,
+    marginBottom: 8,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: Colors.SURFACE,
+    borderRadius: 12,
+    padding: 14,
+    alignItems: "center" as const,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+  },
+  statValue: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 18,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -0.3,
+  },
+  statLabel: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: Colors.TEXT_SECONDARY,
+    marginTop: 2,
+    letterSpacing: 0.2,
   },
   listContent: {
     padding: 16,
