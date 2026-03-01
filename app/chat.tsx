@@ -336,6 +336,12 @@ export default function ChatScreen() {
           )}
           <Pressable
             style={styles.iconBtn}
+            onPress={() => router.push("/daily-brief")}
+          >
+            <Feather name="sun" size={18} color={Colors.TEXT_SECONDARY} />
+          </Pressable>
+          <Pressable
+            style={styles.iconBtn}
             onPress={() => router.push("/dashboard")}
           >
             <Feather name="grid" size={18} color={Colors.TEXT_SECONDARY} />

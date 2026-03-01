@@ -203,6 +203,37 @@ export async function uploadFile(fileData: string, fileName: string, mimeType: s
   return res.json();
 }
 
+export interface DailyBriefResponse {
+  has_data: boolean;
+  date: string;
+  session_count?: number;
+  brief?: {
+    topics_discussed: { topic: string; summary: string }[];
+    take_action: { title: string; reasoning: string; urgency: "high" | "medium" | "low" }[];
+    reconsider: { title: string; reasoning: string }[];
+    opportunities: { title: string; reasoning: string }[];
+    one_liner: string;
+  };
+}
+
+export async function fetchDailyBrief(userApiKey?: string): Promise<DailyBriefResponse> {
+  const headers = await getAuthHeaders();
+  if (userApiKey) {
+    headers["X-User-Api-Key"] = userApiKey;
+  }
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/daily-brief", baseUrl);
+  url.searchParams.set("tz_offset", String(new Date().getTimezoneOffset()));
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
 export async function updateProfileName(name: string): Promise<void> {
   const headers = await getAuthHeaders();
   const baseUrl = getApiUrl();

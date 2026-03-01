@@ -644,6 +644,128 @@ Summarize and analyze this content. Store it in your structured response as you 
     }
   });
 
+  app.get("/api/daily-brief", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const profile = await getUserProfile(userId);
+
+      const tzOffset = parseInt(req.query.tz_offset as string, 10);
+      const offsetMs = isNaN(tzOffset) ? 0 : tzOffset * 60 * 1000;
+      const now = new Date(Date.now() - offsetMs);
+      const todayStart = new Date(now);
+      todayStart.setUTCHours(0, 0, 0, 0);
+      const todayStartUtc = new Date(todayStart.getTime() + offsetMs);
+
+      const { data: todaySessions, error: todayErr } = await supabaseAdmin
+        .from("sessions")
+        .select("id, topic, user_message, ai_response, summary, extracted_decisions, assumptions, next_question, created_at")
+        .eq("user_id", userId)
+        .gte("created_at", todayStartUtc.toISOString())
+        .order("created_at", { ascending: true });
+
+      if (todayErr) throw new Error(todayErr.message);
+
+      if (!todaySessions?.length) {
+        return res.json({ has_data: false, date: todayStartUtc.toISOString() });
+      }
+
+      const { data: allSessions } = await supabaseAdmin
+        .from("sessions")
+        .select("topic, summary, extracted_decisions, assumptions, user_message, created_at")
+        .eq("user_id", userId)
+        .lt("created_at", todayStartUtc.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      const historicalContext = (allSessions ?? []).map((s: any) => {
+        const date = new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        const decisions = s.extracted_decisions?.length ? ` | Decisions: ${s.extracted_decisions.join("; ")}` : "";
+        return `[${s.topic ?? "untitled"}] ${date}: ${s.summary ?? s.user_message?.substring(0, 200)}${decisions}`;
+      }).join("\n");
+
+      const todayContext = todaySessions.map((s: any) => {
+        const decisions = s.extracted_decisions?.length ? `\n  Decisions: ${s.extracted_decisions.join("; ")}` : "";
+        const assumptions = s.assumptions?.length ? `\n  Assumptions: ${s.assumptions.join("; ")}` : "";
+        return `Topic: ${s.topic ?? "untitled"}\n  User said: ${s.user_message?.substring(0, 500)}\n  Summary: ${s.summary}${decisions}${assumptions}`;
+      }).join("\n\n");
+
+      const lang = profile.language === "pt" ? "Portuguese" : profile.language === "da" ? "Danish" : "English";
+
+      const briefPrompt = `You are iAI Clarity's Daily Brief engine. Analyze today's conversations and the user's full history to generate an end-of-day intelligence brief.
+
+TODAY'S CONVERSATIONS:
+${todayContext}
+
+HISTORICAL CONTEXT (past sessions):
+${historicalContext || "No prior history."}
+
+Generate a JSON response with this exact structure:
+{
+  "topics_discussed": [
+    { "topic": "topic name", "summary": "1-2 sentence summary of what was discussed today" }
+  ],
+  "take_action": [
+    { "title": "what to do", "reasoning": "fact-based reasoning with specifics — reference data, market size, competition, past decisions, or concrete observations", "urgency": "high" | "medium" | "low" }
+  ],
+  "reconsider": [
+    { "title": "what to reconsider or drop", "reasoning": "fact-based reasoning why — cite specifics like competition count, market saturation, contradicting past decisions, or unrealistic assumptions the user made" }
+  ],
+  "opportunities": [
+    { "title": "unexplored niche or angle", "reasoning": "why this is worth exploring based on what the user has discussed" }
+  ],
+  "one_liner": "A single sharp sentence summarizing the day's thinking progress"
+}
+
+Rules:
+- Be brutally honest. If an idea is bad, say WHY with facts.
+- Reference the user's own past thinking and decisions when relevant.
+- For "reconsider" items, cite real challenges: competition, contradictions with their own past statements, assumptions that have no backing.
+- For "opportunities", look for gaps between topics they've explored — angles they haven't considered but could combine.
+- Keep each reasoning to 1-3 sentences max. Dense, not padded.
+- Respond in ${lang}.
+- Return ONLY valid JSON.`;
+
+      let aiClient = openai;
+      if (profile.tier === "own_key") {
+        const userApiKey = req.headers["x-user-api-key"] as string;
+        if (userApiKey) {
+          aiClient = new OpenAI({ apiKey: userApiKey });
+        }
+      }
+
+      const completion = await aiClient.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: briefPrompt },
+          { role: "user", content: "Generate my daily brief." },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.7,
+      });
+
+      const raw = completion.choices[0].message.content ?? "{}";
+      let brief;
+      try {
+        brief = JSON.parse(raw);
+      } catch {
+        return res.status(500).json({ error: "Failed to generate brief" });
+      }
+
+      return res.json({
+        has_data: true,
+        date: todayStartUtc.toISOString(),
+        session_count: todaySessions.length,
+        brief,
+      });
+    } catch (err: any) {
+      console.error("Daily brief error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

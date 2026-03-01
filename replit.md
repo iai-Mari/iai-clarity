@@ -18,6 +18,7 @@ app/
   index.tsx          # Login screen (checks onboarding first)
   onboarding.tsx     # 3-slide onboarding flow (first launch only)
   chat.tsx           # Chat screen (main thinking interface + voice input)
+  daily-brief.tsx    # Daily Brief — AI-generated end-of-day intelligence brief
   dashboard.tsx      # Topic Dashboard — ideas grouped by topic with timeline
   recap.tsx          # Session history with topic filtering
   profile.tsx        # Profile/settings (name, email, plan, language, API key)
@@ -106,6 +107,14 @@ Frontend env vars (passed via Start Frontend workflow command):
 - Returns: array of `{ topic, session_count, latest_date, ideas[], decisions[], assumptions[], sessions[] }`
 - Groups all sessions by topic, sorted by session count (most active first)
 
+### GET /api/daily-brief
+- Auth: Bearer token
+- Query: `?tz_offset=number` (client timezone offset in minutes, from `new Date().getTimezoneOffset()`)
+- Headers: `X-User-Api-Key` (optional, for own_key tier)
+- Returns: `{ has_data: boolean, date: string, session_count?: number, brief?: { topics_discussed[], take_action[], reconsider[], opportunities[], one_liner } }`
+- Pulls today's sessions (timezone-adjusted), cross-references full history (last 50 sessions), uses GPT-4o-mini to generate structured actionable insights
+- Responds in user's preferred language (en/pt/da)
+
 ### GET /api/me
 - Auth: Bearer token
 - Returns: `{ tier, language, name, email, messages_this_month, free_limit }`
@@ -130,6 +139,7 @@ Frontend env vars (passed via Start Frontend workflow command):
 - **Profile Page**: Accessible by tapping iAI logo. Shows email, editable name, plan info, language toggle, API key input, upgrade button, sign out.
 - **Paywall**: Shown when free limit hit (402 from backend). Three cards: Subscribe, BYOK, Stay Free. Subscribe opens payment modal with Denmark/Brazil/Other tabs.
 - **File Upload**: Tap paperclip icon to upload PDFs, images, audio, or text files. Content is extracted (PDF text, image OCR, audio transcription), summarized by AI, and stored to memory/dashboard. Supports all file types.
+- **Daily Brief**: End-of-day intelligence brief. Accessible via sun icon in chat header. Analyzes all conversations from today against full history. Shows: topics discussed, actionable items (with urgency), things to reconsider/drop (with fact-based reasoning), and opportunities spotted. Responds in user's language.
 - **Topic Dashboard**: Groups sessions by topic, shows ideas/decisions/assumptions per topic with visual timeline. Accessible via grid icon in chat header.
 - **Semantic Memory**: Messages embedded with text-embedding-3-small. Semantically similar past thinking injected into AI context with dates, decisions, and user quotes for stronger cross-session connections.
 - **Voice Input**: Tap mic to record (16kHz mono 32kbps), tap again to stop. Transcribed via Whisper.
