@@ -90,19 +90,23 @@ export async function convertToWav(audioBuffer: Buffer): Promise<Buffer> {
 }
 
 /**
- * Auto-detect and convert audio to OpenAI-compatible format.
- * - WAV/MP3: Pass through (already compatible)
- * - WebM/MP4/OGG: Convert to WAV via ffmpeg
+ * Auto-detect audio format and return with the correct extension.
+ * OpenAI Whisper natively accepts: mp3, mp4, mpeg, mpga, m4a, wav, webm, ogg
+ * No conversion needed — pass through directly.
  */
 export async function ensureCompatibleFormat(
   audioBuffer: Buffer
-): Promise<{ buffer: Buffer; format: "wav" | "mp3" }> {
+): Promise<{ buffer: Buffer; format: string }> {
   const detected = detectAudioFormat(audioBuffer);
-  if (detected === "wav") return { buffer: audioBuffer, format: "wav" };
-  if (detected === "mp3") return { buffer: audioBuffer, format: "mp3" };
-  // Convert WebM, MP4, OGG, or unknown to WAV
-  const wavBuffer = await convertToWav(audioBuffer);
-  return { buffer: wavBuffer, format: "wav" };
+  const formatMap: Record<AudioFormat, string> = {
+    wav: "wav",
+    mp3: "mp3",
+    mp4: "m4a",
+    webm: "webm",
+    ogg: "ogg",
+    unknown: "m4a",
+  };
+  return { buffer: audioBuffer, format: formatMap[detected] };
 }
 
 /**
@@ -239,7 +243,7 @@ export async function textToSpeechStream(
  */
 export async function speechToText(
   audioBuffer: Buffer,
-  format: "wav" | "mp3" | "webm" = "wav"
+  format: string = "wav"
 ): Promise<string> {
   const file = await toFile(audioBuffer, `audio.${format}`);
   const response = await openai.audio.transcriptions.create({
