@@ -76,7 +76,7 @@ function AIBubble({ text, question, topic, connectedThoughts, connectedLabel }: 
 
 function TypingIndicator({ label }: { label: string }) {
   return (
-    <View style={[styles.typingWrap, { transform: [{ scaleY: -1 }] }]}>
+    <View style={styles.typingWrap}>
       <ActivityIndicator size="small" color={Colors.ACCENT} />
       <Text style={styles.typingText}>{label}</Text>
     </View>
