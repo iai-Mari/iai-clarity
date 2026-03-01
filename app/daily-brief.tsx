@@ -13,7 +13,6 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
-import * as Haptics from "expo-haptics";
 import * as SecureStore from "expo-secure-store";
 import { Feather } from "@expo/vector-icons";
 import { fetchDailyBrief, DailyBriefResponse } from "@/lib/api";
@@ -66,9 +65,11 @@ function DailyBriefInner() {
       setError(null);
 
       let apiKey: string | null = null;
-      try {
-        apiKey = await SecureStore.getItemAsync("openai_api_key");
-      } catch {}
+      if (Platform.OS !== "web") {
+        try {
+          apiKey = await SecureStore.getItemAsync("openai_api_key");
+        } catch {}
+      }
 
       const result = await fetchDailyBrief(apiKey ?? undefined);
       setData(result);
