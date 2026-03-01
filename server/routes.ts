@@ -37,7 +37,7 @@ Always return valid JSON ONLY in this exact structure:
 connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.`;
 
 async function extractPdfText(buffer: Buffer): Promise<string> {
-  const pdfParse = (await import("pdf-parse")).default;
+  const pdfParse = require("pdf-parse/lib/pdf-parse.js");
   const result = await pdfParse(buffer);
   return result.text?.trim() ?? "";
 }
@@ -338,6 +338,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = await verifyToken(req.headers.authorization);
       const { file_data, file_name, mime_type } = req.body;
+
+      console.log(`Upload request: file_name=${file_name}, mime_type=${mime_type}, data_length=${file_data?.length ?? 0}`);
 
       if (!file_data) {
         return res.status(400).json({ error: "File data is required" });
