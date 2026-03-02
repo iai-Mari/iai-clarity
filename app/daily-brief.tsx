@@ -173,6 +173,7 @@ function DailyBriefInner() {
   const [history, setHistory] = useState<BriefHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [viewingBriefId, setViewingBriefId] = useState<string | undefined>(undefined);
+  const [viewingPast, setViewingPast] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [historyError, setHistoryError] = useState(false);
 
@@ -192,6 +193,7 @@ function DailyBriefInner() {
       const result = await fetchDailyBrief(apiKey ?? undefined);
       setData(result);
       setViewingBriefId(result.brief_id ?? undefined);
+      setViewingPast(false);
     } catch (err: any) {
       setError(err.message || "Failed to load brief");
     } finally {
@@ -230,6 +232,7 @@ function DailyBriefInner() {
       const result = await fetchBriefById(briefId, apiKey ?? undefined);
       setData(result);
       setViewingBriefId(briefId);
+      setViewingPast(true);
     } catch (err: any) {
       setError(err.message || "Failed to load brief");
     } finally {
@@ -318,7 +321,7 @@ function DailyBriefInner() {
         </Pressable>
       </View>
 
-      {viewingBriefId && !showHistory && (
+      {viewingPast && !showHistory && (
         <Pressable
           style={styles.backToTodayBtn}
           onPress={() => loadBrief()}

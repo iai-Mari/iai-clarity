@@ -10,41 +10,27 @@ export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
 export async function ensureDailyBriefsTable() {
   try {
     const { error } = await supabaseAdmin.from("daily_briefs").select("id").limit(1);
-    if (error && error.message.includes("does not exist")) {
-      console.log("daily_briefs table not found — creating via Supabase REST SQL...");
-      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/exec_sql`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": supabaseServiceKey,
-          "Authorization": `Bearer ${supabaseServiceKey}`,
-        },
-        body: JSON.stringify({
-          query: `
-            CREATE TABLE IF NOT EXISTS public.daily_briefs (
-              id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-              user_id UUID NOT NULL REFERENCES auth.users(id),
-              date DATE NOT NULL,
-              session_count INT DEFAULT 0,
-              brief_data JSONB NOT NULL,
-              created_at TIMESTAMP DEFAULT NOW(),
-              UNIQUE(user_id, date)
-            );
-            CREATE INDEX IF NOT EXISTS idx_daily_briefs_user_date ON public.daily_briefs(user_id, date DESC);
-          `
-        }),
-      });
-      if (!res.ok) {
-        console.log("Auto-create daily_briefs failed (user should run supabase-schema-v3.sql manually)");
-      } else {
-        console.log("daily_briefs table created successfully");
-      }
-    } else {
-      console.log("daily_briefs table exists");
+    if (error && (error.message.includes("does not exist") || error.code === "42P01")) {
+      console.log("daily_briefs table not found — please run supabase-schema-v3.sql in your Supabase SQL editor");
+      return false;
     }
+    console.log("daily_briefs table exists");
+    return true;
   } catch (err) {
     console.log("daily_briefs table check skipped:", err);
+    return false;
   }
+}
+
+let dailyBriefsTableExists: boolean | null = null;
+let lastTableCheck = 0;
+export async function isDailyBriefsReady(): Promise<boolean> {
+  if (dailyBriefsTableExists === true) return true;
+  const now = Date.now();
+  if (dailyBriefsTableExists === false && now - lastTableCheck < 60000) return false;
+  lastTableCheck = now;
+  dailyBriefsTableExists = await ensureDailyBriefsTable();
+  return dailyBriefsTableExists;
 }
 
 export async function verifyToken(authHeader: string | undefined): Promise<string> {

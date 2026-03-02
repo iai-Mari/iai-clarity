@@ -9,6 +9,7 @@ An AI thinking companion with memory. The AI does NOT motivate or comfort — it
 - **Database/Auth**: Supabase (Postgres + email/password auth + pgvector)
 - **AI**: OpenAI gpt-4o-mini via Replit AI Integrations (all tiers)
 - **Speech-to-Text**: OpenAI gpt-4o-mini-transcribe via backend
+- **Web Search**: DuckDuckGo HTML search (primary), DDG instant API (fallback), Wikipedia (fallback)
 
 ## Project Structure
 

@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import OpenAI from "openai";
 import express from "express";
-import { verifyToken, supabaseAdmin, ensureDailyBriefsTable } from "./supabase";
+import { verifyToken, supabaseAdmin, ensureDailyBriefsTable, isDailyBriefsReady } from "./supabase";
 import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -76,37 +76,51 @@ market_research should ONLY be populated when the user discusses a business/prod
 
 async function webSearch(query: string): Promise<string> {
   try {
-    const searchUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
-    const response = await fetch(searchUrl);
-    const data = await response.json() as any;
-
     const results: string[] = [];
 
-    if (data.Abstract) {
-      results.push(`${data.Abstract} (Source: ${data.AbstractSource})`);
-    }
-
-    if (data.RelatedTopics?.length) {
-      for (const topic of data.RelatedTopics.slice(0, 5)) {
-        if (topic.Text) {
-          results.push(topic.Text);
+    const ddgHtmlUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+    try {
+      const ddgRes = await fetch(ddgHtmlUrl, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; iAI/1.0)" },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (ddgRes.ok) {
+        const html = await ddgRes.text();
+        const snippetRegex = /<a class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
+        const titleRegex = /<a class="result__a"[^>]*>([\s\S]*?)<\/a>/g;
+        let match;
+        let count = 0;
+        const titles: string[] = [];
+        while ((match = titleRegex.exec(html)) !== null && count < 5) {
+          titles.push(match[1].replace(/<[^>]+>/g, "").trim());
+          count++;
         }
-        if (topic.Topics) {
-          for (const sub of topic.Topics.slice(0, 2)) {
-            if (sub.Text) results.push(sub.Text);
+        count = 0;
+        while ((match = snippetRegex.exec(html)) !== null && count < 5) {
+          const snippet = match[1].replace(/<[^>]+>/g, "").trim();
+          if (snippet) {
+            const title = titles[count] || "";
+            results.push(title ? `${title}: ${snippet}` : snippet);
           }
+          count++;
         }
       }
-    }
+    } catch {}
 
     if (results.length === 0) {
-      const braveUrl = `https://search.brave.com/api/suggest?q=${encodeURIComponent(query)}&format=json`;
       try {
-        const googleRes = await fetch(`https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(query)}&key=free&cx=free&num=3`);
-        if (googleRes.ok) {
-          const googleData = await googleRes.json() as any;
-          for (const item of (googleData.items ?? []).slice(0, 3)) {
-            results.push(`${item.title}: ${item.snippet} (${item.link})`);
+        const ddgApi = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+        const response = await fetch(ddgApi, { signal: AbortSignal.timeout(4000) });
+        const data = await response.json() as any;
+        if (data.Abstract) results.push(`${data.Abstract} (Source: ${data.AbstractSource})`);
+        if (data.RelatedTopics?.length) {
+          for (const topic of data.RelatedTopics.slice(0, 5)) {
+            if (topic.Text) results.push(topic.Text);
+            if (topic.Topics) {
+              for (const sub of topic.Topics.slice(0, 2)) {
+                if (sub.Text) results.push(sub.Text);
+              }
+            }
           }
         }
       } catch {}
@@ -114,13 +128,11 @@ async function webSearch(query: string): Promise<string> {
 
     if (results.length === 0) {
       try {
-        const wikiQuery = query.split(" ").slice(0, 3).join(" ");
-        const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiQuery)}`);
+        const wikiQuery = query.split(" ").slice(0, 4).join(" ");
+        const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiQuery)}`, { signal: AbortSignal.timeout(3000) });
         if (wikiRes.ok) {
           const wikiData = await wikiRes.json() as any;
-          if (wikiData.extract) {
-            results.push(`${wikiData.extract} (Source: Wikipedia)`);
-          }
+          if (wikiData.extract) results.push(`${wikiData.extract} (Source: Wikipedia)`);
         }
       } catch {}
     }
@@ -136,34 +148,38 @@ async function webSearch(query: string): Promise<string> {
 
 async function getWebResearch(message: string, aiClient: OpenAI): Promise<string> {
   try {
-    const extractRes = await aiClient.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: `Analyze this message and generate 1-3 search queries that would provide useful factual context. Focus on:
+    const timeoutPromise = new Promise<string>((resolve) => setTimeout(() => resolve(""), 12000));
+    const researchPromise = (async () => {
+      const extractRes = await aiClient.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `Analyze this message and generate 1-3 search queries that would provide useful factual context. Focus on:
 - If it's a business/product/app idea: search for competitors, market size, existing solutions
 - If it's a career/life topic: search for relevant data, trends, expert advice
 - If it's purely personal/emotional with nothing to research: return NONE
 
 Return ONLY the search queries, one per line. Each query should be 5-10 words. Return NONE if no research would help.`
-        },
-        { role: "user", content: message }
-      ],
-      max_completion_tokens: 100,
-    });
+          },
+          { role: "user", content: message }
+        ],
+        max_completion_tokens: 100,
+      });
 
-    const rawQueries = extractRes.choices[0]?.message?.content?.trim() ?? "";
-    if (!rawQueries || rawQueries === "NONE") return "";
+      const rawQueries = extractRes.choices[0]?.message?.content?.trim() ?? "";
+      if (!rawQueries || rawQueries === "NONE") return "";
 
-    const queries = rawQueries.split("\n").filter(q => q.trim() && q.trim() !== "NONE").slice(0, 3);
-    if (queries.length === 0) return "";
+      const queries = rawQueries.split("\n").filter(q => q.trim() && q.trim() !== "NONE").slice(0, 3);
+      if (queries.length === 0) return "";
 
-    const searchPromises = queries.map(q => webSearch(q.trim()));
-    const allResults = await Promise.all(searchPromises);
-    const combined = allResults.filter(r => r).join("\n\n---\n\n");
+      const searchPromises = queries.map(q => webSearch(q.trim()));
+      const allResults = await Promise.all(searchPromises);
+      const combined = allResults.filter(r => r).join("\n\n---\n\n");
 
-    return combined.substring(0, 5000);
+      return combined.substring(0, 5000);
+    })();
+    return await Promise.race([researchPromise, timeoutPromise]);
   } catch (err) {
     console.error("Web research extraction failed:", err);
     return "";
@@ -898,24 +914,29 @@ Rules:
         return res.status(500).json({ error: "Failed to generate brief" });
       }
 
-      const { data: savedBrief } = await supabaseAdmin
-        .from("daily_briefs")
-        .upsert({
-          user_id: userId,
-          date: todayStartUtc.toISOString().split("T")[0],
-          session_count: todaySessions.length,
-          brief_data: brief,
-          created_at: new Date().toISOString(),
-        }, { onConflict: "user_id,date" })
-        .select("id")
-        .single();
+      let briefId: string | null = null;
+      const tableReady = await isDailyBriefsReady();
+      if (tableReady) {
+        const { data: savedBrief } = await supabaseAdmin
+          .from("daily_briefs")
+          .upsert({
+            user_id: userId,
+            date: todayStartUtc.toISOString().split("T")[0],
+            session_count: todaySessions.length,
+            brief_data: brief,
+            created_at: new Date().toISOString(),
+          }, { onConflict: "user_id,date" })
+          .select("id")
+          .single();
+        briefId = savedBrief?.id ?? null;
+      }
 
       return res.json({
         has_data: true,
         date: todayStartUtc.toISOString(),
         session_count: todaySessions.length,
         brief,
-        brief_id: savedBrief?.id ?? null,
+        brief_id: briefId,
       });
     } catch (err: any) {
       console.error("Daily brief error:", err);
@@ -929,6 +950,11 @@ Rules:
   app.get("/api/daily-briefs/history", async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);
+
+      const tableReady = await isDailyBriefsReady();
+      if (!tableReady) {
+        return res.json([]);
+      }
 
       const { data: briefs, error } = await supabaseAdmin
         .from("daily_briefs")
