@@ -87,7 +87,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   }
 }
 
-export async function sendMessage(userMessage: string, userApiKey?: string): Promise<ChatResponse> {
+export async function sendMessage(userMessage: string, userApiKey?: string, conversationHistory?: Array<{ role: string; text: string; topic?: string }>): Promise<ChatResponse> {
   const headers = await getAuthHeaders();
   if (userApiKey) {
     headers["X-User-Api-Key"] = userApiKey;
@@ -95,10 +95,15 @@ export async function sendMessage(userMessage: string, userApiKey?: string): Pro
   const baseUrl = getApiUrl();
   const url = new URL("/api/chat", baseUrl);
 
+  const body: any = { message: userMessage };
+  if (conversationHistory && conversationHistory.length > 0) {
+    body.conversation_history = conversationHistory;
+  }
+
   const res = await fetch(url.toString(), {
     method: "POST",
     headers,
-    body: JSON.stringify({ message: userMessage }),
+    body: JSON.stringify(body),
   });
 
   if (!res.ok) {

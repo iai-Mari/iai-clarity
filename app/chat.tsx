@@ -46,7 +46,7 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-function MarketResearchSection({ research, t }: { research: MarketResearch; t: (k: string) => string }) {
+function MarketResearchSection({ research, t, onExploreMvp }: { research: MarketResearch; t: (k: string) => string; onExploreMvp?: () => void }) {
   return (
     <View style={styles.marketWrap}>
       <View style={styles.marketHeader}>
@@ -121,6 +121,13 @@ function MarketResearchSection({ research, t }: { research: MarketResearch; t: (
                 <Text style={styles.mvpTimelineText}>{research.mvp_route.timeline}</Text>
               </View>
             ) : null}
+            {onExploreMvp && (
+              <Pressable style={styles.exploreMvpBtn} onPress={onExploreMvp}>
+                <Feather name="message-circle" size={13} color="#FF8A65" />
+                <Text style={styles.exploreMvpText}>{t("explore_mvp")}</Text>
+                <Feather name="arrow-right" size={13} color="#FF8A65" />
+              </Pressable>
+            )}
           </View>
         </View>
       )}
@@ -128,7 +135,7 @@ function MarketResearchSection({ research, t }: { research: MarketResearch; t: (
   );
 }
 
-function AIBubble({ text, question, topic, connectedThoughts, connectedLabel, marketResearch, t }: { text: string; question?: string; topic?: string; connectedThoughts?: string[]; connectedLabel: string; marketResearch?: MarketResearch | null; t: (k: string) => string }) {
+function AIBubble({ text, question, topic, connectedThoughts, connectedLabel, marketResearch, t, onExploreMvp }: { text: string; question?: string; topic?: string; connectedThoughts?: string[]; connectedLabel: string; marketResearch?: MarketResearch | null; t: (k: string) => string; onExploreMvp?: () => void }) {
   return (
     <View style={styles.aiBubbleWrap}>
       {topic ? (
@@ -144,7 +151,7 @@ function AIBubble({ text, question, topic, connectedThoughts, connectedLabel, ma
         </View>
       ) : null}
       {marketResearch && (marketResearch.competitors?.length > 0 || marketResearch.gaps?.length > 0 || marketResearch.niches?.length > 0 || marketResearch.tools?.length || marketResearch.mvp_route) ? (
-        <MarketResearchSection research={marketResearch} t={t} />
+        <MarketResearchSection research={marketResearch} t={t} onExploreMvp={marketResearch.mvp_route ? onExploreMvp : undefined} />
       ) : null}
       {connectedThoughts && connectedThoughts.length > 0 ? (
         <View style={styles.connectedWrap}>
@@ -336,12 +343,12 @@ export default function ChatScreen() {
     }
   }, [sending]);
 
-  const handleSend = useCallback(async () => {
-    const text = input.trim();
+  const handleSend = useCallback(async (overrideText?: string) => {
+    const text = (overrideText ?? input).trim();
     if (!text || sending) return;
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setInput("");
+    if (!overrideText) setInput("");
     setSending(true);
 
     const userMsg: Message = {
@@ -349,7 +356,14 @@ export default function ChatScreen() {
       role: "user",
       text,
     };
+
+    const currentMessages = [...messages];
     setMessages((prev) => [userMsg, ...prev]);
+
+    const convHistory = currentMessages
+      .slice(0, 10)
+      .reverse()
+      .map((m) => ({ role: m.role, text: m.text, ...(m.topic ? { topic: m.topic } : {}) }));
 
     try {
       let userApiKey: string | undefined;
@@ -357,7 +371,7 @@ export default function ChatScreen() {
         const key = await SecureStore.getItemAsync("openai_api_key");
         if (key) userApiKey = key;
       }
-      const res: ChatResponse = await sendMessage(text, userApiKey);
+      const res: ChatResponse = await sendMessage(text, userApiKey, convHistory);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       const aiMsg: Message = {
         id: Date.now().toString() + "_ai",
@@ -384,13 +398,22 @@ export default function ChatScreen() {
     } finally {
       setSending(false);
     }
-  }, [input, sending]);
+  }, [input, sending, messages]);
 
   const connectedLabel = t("connected_past");
+  const handleExploreMvp = useCallback((item: Message) => {
+    if (!item.marketResearch?.mvp_route || sending) return;
+    const mvp = item.marketResearch.mvp_route;
+    const topic = item.topic || "this idea";
+    const stepsText = mvp.steps?.map((s, i) => `${i + 1}. ${s}`).join("\n") ?? "";
+    const prompt = `I want to explore the MVP route for ${topic}. The suggested approach is: "${mvp.approach}" with these steps:\n${stepsText}\nTimeline: ${mvp.timeline ?? "TBD"}\n\nLet's spar on this — help me think through the first step in detail. What exactly should I do, what tools should I use, and what pitfalls should I watch out for?`;
+    handleSend(prompt);
+  }, [handleSend, sending]);
+
   const renderItem = useCallback(({ item }: { item: Message }) => {
     if (item.role === "user") return <UserBubble text={item.text} />;
-    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} connectedLabel={connectedLabel} marketResearch={item.marketResearch} t={t} />;
-  }, [connectedLabel, t]);
+    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} connectedLabel={connectedLabel} marketResearch={item.marketResearch} t={t} onExploreMvp={item.marketResearch?.mvp_route ? () => handleExploreMvp(item) : undefined} />;
+  }, [connectedLabel, t, handleExploreMvp]);
 
   const ListHeader = sending ? <TypingIndicator label={t("thinking")} /> : null;
 
@@ -800,6 +823,26 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     fontSize: 11,
     color: "#FF8A65",
+  },
+  exploreMvpBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    backgroundColor: "rgba(255,138,101,0.1)",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255,138,101,0.2)",
+    alignSelf: "stretch",
+    justifyContent: "center",
+  },
+  exploreMvpText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: "#FF8A65",
+    flex: 1,
   },
   typingWrap: {
     flexDirection: "row",

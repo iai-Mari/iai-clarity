@@ -118,6 +118,7 @@ export const translations: Record<string, Record<string, string>> = {
     market_weakness: "Weakness",
     market_tools: "Tools That Can Help You",
     market_mvp: "Fastest MVP Route",
+    explore_mvp: "Explore this MVP route",
   },
   pt: {
     tagline: "Pense melhor. Decida mais rapido.",
@@ -238,6 +239,7 @@ export const translations: Record<string, Record<string, string>> = {
     market_weakness: "Ponto fraco",
     market_tools: "Ferramentas pra te ajudar",
     market_mvp: "Caminho mais rapido pro MVP",
+    explore_mvp: "Explorar esse caminho pro MVP",
   },
   da: {
     tagline: "Taenk skarpt. Beslut hurtigt.",
@@ -358,6 +360,7 @@ export const translations: Record<string, Record<string, string>> = {
     market_weakness: "Svaghed",
     market_tools: "Vaerktojer der kan hjaelpe dig",
     market_mvp: "Hurtigste vej til MVP",
+    explore_mvp: "Udforsk denne MVP-rute",
   },
 };
 

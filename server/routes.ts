@@ -336,7 +336,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat", async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);
-      const { message } = req.body;
+      const { message, conversation_history } = req.body;
 
       if (!message?.trim()) {
         return res.status(400).json({ error: "Message is required" });
@@ -368,6 +368,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const hasEnoughHistory = (count ?? 0) >= 3;
 
+      const convHistory: Array<{ role: string; text: string; topic?: string }> = Array.isArray(conversation_history) ? conversation_history.slice(-10) : [];
+      const hasConversationContext = convHistory.length > 0;
+      const currentTopic = convHistory.find((m: any) => m.topic)?.topic;
+
       const { data: recentSessions } = await supabaseAdmin
         .from("sessions")
         .select("summary, topic")
@@ -383,8 +387,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let semanticContext = "";
       let queryEmbedding: number[] | null = null;
 
+      const searchQuery = currentTopic ? `${currentTopic}: ${message}` : message;
+
       const [embeddingResult, webResearch] = await Promise.all([
-        hasEnoughHistory ? generateEmbedding(message) : Promise.resolve(null),
+        hasEnoughHistory ? generateEmbedding(searchQuery) : Promise.resolve(null),
         getWebResearch(message, profile.tier === "own_key" ? aiClient : openai),
       ]);
 
@@ -404,14 +410,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      if (semanticContext) {
+      if (hasConversationContext) {
         messages.push({
           role: "system",
-          content: `Relevant past thinking from this user (use for connected_thoughts):\n${semanticContext}`,
+          content: `CURRENT CONVERSATION (this is the active thread — prioritize this context over older sessions):\n${convHistory.map((m: any) => `${m.role === "user" ? "USER" : "AI"}: ${m.text.substring(0, 300)}`).join("\n")}`,
         });
       }
 
-      if (contextLines) {
+      if (semanticContext) {
+        messages.push({
+          role: "system",
+          content: `Relevant past thinking from this user (use for connected_thoughts ONLY if clearly related to the current conversation topic${currentTopic ? ` "${currentTopic}"` : ""}. Do NOT mix unrelated past topics into the current discussion):\n${semanticContext}`,
+        });
+      }
+
+      if (contextLines && !hasConversationContext) {
         messages.push({
           role: "system",
           content: `Recent session context (most recent first):\n${contextLines}`,
