@@ -361,9 +361,9 @@ export default function ChatScreen() {
     setMessages((prev) => [userMsg, ...prev]);
 
     const convHistory = currentMessages
-      .slice(0, 10)
+      .slice(0, 6)
       .reverse()
-      .map((m) => ({ role: m.role, text: m.text, ...(m.topic ? { topic: m.topic } : {}) }));
+      .map((m) => ({ role: m.role, text: m.text.substring(0, 200), ...(m.topic ? { topic: m.topic } : {}) }));
 
     try {
       let userApiKey: string | undefined;
@@ -405,8 +405,7 @@ export default function ChatScreen() {
     if (!item.marketResearch?.mvp_route || sending) return;
     const mvp = item.marketResearch.mvp_route;
     const topic = item.topic || "this idea";
-    const stepsText = mvp.steps?.map((s, i) => `${i + 1}. ${s}`).join("\n") ?? "";
-    const prompt = `I want to explore the MVP route for ${topic}. The suggested approach is: "${mvp.approach}" with these steps:\n${stepsText}\nTimeline: ${mvp.timeline ?? "TBD"}\n\nLet's spar on this — help me think through the first step in detail. What exactly should I do, what tools should I use, and what pitfalls should I watch out for?`;
+    const prompt = `Let's dig deeper into the MVP for ${topic}. You mentioned "${mvp.approach}" — walk me through how to actually start this, step by step. What do I do first?`;
     handleSend(prompt);
   }, [handleSend, sending]);
 

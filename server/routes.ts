@@ -56,6 +56,11 @@ When you receive past thinking context, actively look for connections between ol
 - If NO past thinking context is provided, do NOT fabricate any. Leave connected_thoughts as an empty array.
 Do NOT just list past topics. Draw the line between past and present thinking. NEVER hallucinate past sessions that don't exist in the provided context.
 
+RESPONSE QUALITY:
+- Keep response_text concise and sharp — 3-5 paragraphs max. No filler. No repetition.
+- If the user is following up on something you already covered, BUILD ON IT. Don't re-explain what you said before.
+- If you see your own previous response in the conversation history, summarize new insights only. Never copy-paste or rephrase what you already said.
+
 Always return valid JSON ONLY in this exact structure:
 
 {
@@ -414,7 +419,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (hasConversationContext) {
         messages.push({
           role: "system",
-          content: `CURRENT CONVERSATION (this is the active thread — prioritize this context over older sessions):\n${convHistory.map((m: any) => `${m.role === "user" ? "USER" : "AI"}: ${m.text.substring(0, 300)}`).join("\n")}`,
+          content: `CURRENT CONVERSATION (this is the active thread — prioritize this context over older sessions. Do NOT repeat what you already said — build on it):\n${convHistory.map((m: any) => `${m.role === "user" ? "USER" : "AI"}: ${m.text.substring(0, 200)}`).join("\n")}`,
         });
       }
 
@@ -439,7 +444,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         model: "gpt-4o-mini",
         messages,
         response_format: { type: "json_object" },
-        max_completion_tokens: 8192,
+        max_completion_tokens: 4096,
       });
 
       const raw = completion.choices[0]?.message?.content ?? "{}";
@@ -687,7 +692,7 @@ Summarize and analyze this content. Store it in your structured response as you 
         model: "gpt-4o-mini",
         messages,
         response_format: { type: "json_object" },
-        max_completion_tokens: 8192,
+        max_completion_tokens: 4096,
       });
 
       const raw = completion.choices[0]?.message?.content ?? "{}";
