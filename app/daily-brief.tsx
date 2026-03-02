@@ -54,13 +54,12 @@ function SectionHeader({ icon, title, count, color }: { icon: string; title: str
   );
 }
 
-function BriefContent({ data, t, insets, onRefresh, refreshing, briefId, onDownload, downloading }: {
+function BriefContent({ data, t, insets, onRefresh, refreshing, onDownload, downloading }: {
   data: DailyBriefResponse;
   t: (k: string) => string;
   insets: { bottom: number };
   onRefresh: () => void;
   refreshing: boolean;
-  briefId?: string;
   onDownload?: () => void;
   downloading?: boolean;
 }) {
@@ -83,7 +82,7 @@ function BriefContent({ data, t, insets, onRefresh, refreshing, briefId, onDownl
       <View style={styles.dateRow}>
         <Text style={styles.dateText}>{dateStr}</Text>
         <View style={styles.dateActions}>
-          {briefId && onDownload && (
+          {onDownload && (
             <Pressable style={styles.downloadBtn} onPress={onDownload} disabled={downloading}>
               {downloading ? (
                 <ActivityIndicator size="small" color={Colors.ACCENT} />
@@ -241,21 +240,76 @@ function DailyBriefInner() {
   };
 
   const handleDownload = useCallback(async () => {
-    if (!viewingBriefId || downloading) return;
+    if (!data?.brief || downloading) return;
     try {
       setDownloading(true);
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData?.session?.access_token;
-      if (!token) return;
+      const brief = data.brief;
+      const dateStr = data.date
+        ? new Date(data.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
+        : "Daily Brief";
+      const sessionCount = data.session_count ?? 0;
 
-      const baseUrl = getApiUrl();
-      const url = `${baseUrl}/api/daily-briefs/${viewingBriefId}/download`;
+      const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+      const topicsHtml = (brief.topics_discussed ?? []).map((t: any) =>
+        `<div class="card"><div class="card-title">${esc(t.topic)}</div><div class="card-body">${esc(t.summary)}</div></div>`
+      ).join("");
+
+      const actionsHtml = (brief.take_action ?? []).map((t: any) => {
+        const urgencyColor = t.urgency === "high" ? "#FF4D6D" : t.urgency === "medium" ? "#FFB74D" : "#6BCB77";
+        return `<div class="card action-card"><div class="card-title-row"><span class="card-title">${esc(t.title)}</span><span class="urgency" style="color:${urgencyColor};background:${urgencyColor}15">${(t.urgency ?? "").toUpperCase()}</span></div><div class="card-body">${esc(t.reasoning)}</div></div>`;
+      }).join("");
+
+      const reconsiderHtml = (brief.reconsider ?? []).map((t: any) =>
+        `<div class="card reconsider-card"><div class="card-title">${esc(t.title)}</div><div class="card-body">${esc(t.reasoning)}</div></div>`
+      ).join("");
+
+      const opportunitiesHtml = (brief.opportunities ?? []).map((t: any) =>
+        `<div class="card opportunity-card"><div class="card-title">${esc(t.title)}</div><div class="card-body">${esc(t.reasoning)}</div></div>`
+      ).join("");
+
+      const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>iAI Clarity — Daily Brief ${esc(dateStr)}</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Inter',sans-serif;background:#0A0A12;color:#E8E6F0;padding:40px 20px;min-height:100vh}
+.container{max-width:680px;margin:0 auto}.header{text-align:center;margin-bottom:40px;padding-bottom:24px;border-bottom:1px solid rgba(200,180,255,0.1)}
+.logo{font-size:36px;font-weight:700;color:#fff;letter-spacing:-1.5px}.logo-tm{font-size:10px;color:rgba(200,180,255,0.6);vertical-align:super}
+.logo-clarity{font-size:18px;font-weight:600;color:#C8B4FF;margin-top:2px;letter-spacing:2px;text-transform:uppercase}
+.date{font-size:14px;color:rgba(200,180,255,0.5);margin-top:12px}.session-count{font-size:12px;color:rgba(200,180,255,0.35);margin-top:4px}
+.one-liner{background:rgba(200,180,255,0.08);border:1px solid rgba(200,180,255,0.15);border-radius:12px;padding:20px;margin-bottom:32px;text-align:center}
+.one-liner-text{font-size:16px;font-weight:600;color:#C8B4FF;line-height:1.5}
+.section{margin-bottom:28px}.section-title{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-title .dot{width:8px;height:8px;border-radius:4px}
+.card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:16px;margin-bottom:10px}
+.action-card{border-color:rgba(107,203,119,0.15)}.reconsider-card{border-color:rgba(255,183,77,0.15)}.opportunity-card{border-color:rgba(100,181,246,0.15)}
+.card-title{font-size:14px;font-weight:600;color:#E8E6F0;margin-bottom:6px}
+.card-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.card-body{font-size:13px;color:rgba(200,180,255,0.6);line-height:1.6}
+.urgency{font-size:10px;font-weight:600;letter-spacing:0.5px;padding:3px 8px;border-radius:10px}
+.footer{text-align:center;margin-top:48px;padding-top:24px;border-top:1px solid rgba(200,180,255,0.08)}
+.footer-logo{font-size:20px;font-weight:700;color:rgba(255,255,255,0.3);letter-spacing:-1px}
+.footer-tm{font-size:8px;color:rgba(200,180,255,0.2);vertical-align:super}
+.footer-tagline{font-size:11px;color:rgba(200,180,255,0.25);margin-top:4px}
+.footer-contact{font-size:11px;color:rgba(200,180,255,0.3);margin-top:8px}
+.footer-contact a{color:#C8B4FF;text-decoration:none}
+.footer-url{font-size:10px;color:rgba(200,180,255,0.2);margin-top:4px}
+@media print{body{background:#0A0A12;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><div class="container">
+<div class="header"><div class="logo">iAI<span class="logo-tm">\u2122</span></div><div class="logo-clarity">Clarity</div>
+<div class="date">${esc(dateStr)}</div><div class="session-count">${sessionCount} sessions analyzed</div></div>
+${brief.one_liner ? `<div class="one-liner"><div class="one-liner-text">${esc(brief.one_liner)}</div></div>` : ""}
+${topicsHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#C8B4FF"></span><span style="color:#C8B4FF">What you discussed</span></div>${topicsHtml}</div>` : ""}
+${actionsHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#6BCB77"></span><span style="color:#6BCB77">Take action</span></div>${actionsHtml}</div>` : ""}
+${reconsiderHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#FFB74D"></span><span style="color:#FFB74D">Reconsider or drop</span></div>${reconsiderHtml}</div>` : ""}
+${opportunitiesHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#64B5F6"></span><span style="color:#64B5F6">Opportunities spotted</span></div>${opportunitiesHtml}</div>` : ""}
+<div class="footer"><div class="footer-logo">iAI<span class="footer-tm">\u2122</span> Clarity</div>
+<div class="footer-tagline">Your thinking, sharpened.</div>
+<div class="footer-contact"><a href="mailto:hello@get-iai.com">hello@get-iai.com</a></div>
+<div class="footer-url">get-iai.com</div></div></div></body></html>`;
 
       if (Platform.OS === "web") {
-        const res = await globalThis.fetch(url, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const html = await res.text();
         const blob = new Blob([html], { type: "text/html" });
         const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -266,11 +320,8 @@ function DailyBriefInner() {
         document.body.removeChild(a);
         URL.revokeObjectURL(blobUrl);
       } else {
-        const res = await globalThis.fetch(url, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const html = await res.text();
-        const fileUri = FileSystem.documentDirectory + `iAI-Clarity-Brief-${viewingBriefId.slice(0, 8)}.html`;
+        const ts = Date.now().toString(36);
+        const fileUri = FileSystem.documentDirectory + `iAI-Clarity-Brief-${ts}.html`;
         await FileSystem.writeAsStringAsync(fileUri, html, { encoding: FileSystem.EncodingType.UTF8 });
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
@@ -285,7 +336,7 @@ function DailyBriefInner() {
     } finally {
       setDownloading(false);
     }
-  }, [viewingBriefId, downloading]);
+  }, [data, downloading]);
 
   useEffect(() => {
     if (session) loadBrief();
