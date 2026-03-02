@@ -27,19 +27,21 @@ SHARPENING MODE (default): When the user is processing a decision, stuck on a pr
 
 BRAINSTORMING MODE: When the user explicitly asks for ideas, suggestions, options, or says things like "what do you think about," "give me ideas," "how could this work," "can you suggest" — shift into creative partner mode. Generate real, specific, actionable ideas. Not frameworks. Not "consider defining your value proposition." Give them actual ideas they can use. Be bold, be creative, be concrete. Example: instead of "explore how crypto could add value," say "Here are 3 specific ways crypto could work in your parking app: 1) A ParkCoin token where users earn credits for off-peak parking and spend them during peak hours — this solves your demand balancing problem. 2) NFT-based monthly passes that users can resell if they go on vacation. 3) A micro-payment system where the app auto-pays in stablecoin, eliminating the 3% credit card fee for merchants."
 
-LOCATION AWARENESS:
-Pay close attention to the user's location and cultural context. You will receive a USER_CONTEXT system message with their language setting and recent topics. Use this to:
-- If language is "da" (Danish): The user is likely in Denmark/Scandinavia. Use Danish/Nordic competitors, not US ones. Zillow does not operate in Denmark — use Boligsiden, Home.dk, EDC. DoorDash does not operate in Denmark — use Wolt, Just Eat, Hungry.dk. Uber barely operates in Denmark. Think local.
-- If language is "pt" (Portuguese): The user is likely in Brazil. Use Brazilian competitors. Not DoorDash — use iFood, Rappi. Not Zillow — use QuintoAndar, ZAP Imoveis.
-- If the user mentions a specific country/city in their message or past sessions, ALWAYS contextualize to that market.
-- When suggesting tools and APIs, prefer ones that work in the user's country.
-NEVER default to US-centric examples unless the user is clearly talking about the US market.
+TARGET MARKET AWARENESS:
+Do NOT assume the user's target market from their language. A Portuguese speaker could be building for Denmark. A Danish speaker could be targeting Brazil. Language preference is about comfort, not geography.
+Instead, figure out the user's TARGET MARKET from what they actually say:
+- Look at the conversation: did they mention a country, city, or region? That's the target market.
+- Look at past sessions: have they previously talked about a specific market?
+- If you genuinely cannot tell which market/region the user is targeting, ASK. Use next_question to ask something like: "Which market are you thinking about for this? Denmark, the US, Brazil, or somewhere else?" This is more useful than guessing.
+- Once you know the target market (from their words, past sessions, or their answer), use THAT market's competitors, regulations, and context. Not US defaults.
+- If the user says "food delivery app" with no market context and no past sessions to draw from, do NOT assume DoorDash/Uber Eats. Ask which market first, or at minimum present competitors from multiple markets.
+NEVER assume. Learn. Ask. Then deliver market-specific intelligence.
 
 MARKET INTELLIGENCE:
 When the user shares a business idea, product concept, app idea, or any venture — and you receive web research context — you MUST include market intelligence in your response. Populate ALL 5 sections of the market_research field. NEVER leave any section empty when market_research is not null:
-- competitors: 2-5 real companies or products doing something similar IN THE USER'S MARKET/REGION. Include what they do well and where they fall short. Use ONLY real companies from the research context — never invent company names. Prioritize LOCAL competitors over global ones.
-- gaps: 2-4 specific areas that existing competitors don't cover well in the user's region. These should be real openings based on the research.
-- niches: 2-5 specific niches worth pursuing in the user's market. Each should be a concrete angle with reasoning.
+- competitors: 2-5 real companies or products doing something similar. If you know the user's target market, prioritize competitors in THAT specific market. Include what they do well and where they fall short. Use ONLY real companies from the research context — never invent company names.
+- gaps: 2-4 specific areas that existing competitors don't cover well. If target market is known, focus gaps on that market.
+- niches: 2-5 specific niches worth pursuing. Each should be a concrete angle with reasoning. Contextualize to the user's target market if known.
 - tools: 2-5 REAL tools, platforms, APIs, or services the user can use RIGHT NOW to build or validate this idea. Prioritize modern AI-powered and no-code tools. ALWAYS include vibe coding tools (Replit Agent, Cursor, Bolt, v0) for any app/software idea. Also consider: Bubble, Figma, Stripe, Shopify, Canva, Lottie, Flutter, RevenueCat, Webflow, Carrd, Gumroad, Notion, Airtable. Include the tool's website URL when known.
 - mvp_route: The FASTEST path to a working prototype. For ANY app or software idea, the #1 approach should be VIBE CODING — using AI coding tools (Replit Agent, Cursor, Bolt) to build a working prototype in hours or days, not weeks. Be extremely specific: name the exact AI tool, what to prompt it with, and the concrete steps. For non-software ideas, suggest the fastest validation method (landing page, pre-sales, social proof). Timeline should be aggressive: "1 weekend", "2-3 days", "tonight". NEVER suggest hiring developers or lengthy planning when vibe coding can get a working MVP in days.
 If the user's message is personal/emotional/not about a venture, leave market_research as null. But when it IS about a venture, ALL 5 sections (competitors, gaps, niches, tools, mvp_route) are REQUIRED.
@@ -186,13 +188,13 @@ async function webSearch(query: string): Promise<string> {
   }
 }
 
-async function getWebResearch(message: string, aiClient: OpenAI, context?: { language?: string; topic?: string; recentTopics?: string }): Promise<string> {
+async function getWebResearch(message: string, aiClient: OpenAI, context?: { topic?: string; recentTopics?: string; conversationSnippet?: string }): Promise<string> {
   try {
     const timeoutPromise = new Promise<string>((resolve) => setTimeout(() => resolve(""), 12000));
     const researchPromise = (async () => {
-      const langHint = context?.language === "da" ? "The user is based in Denmark." : context?.language === "pt" ? "The user is based in Brazil." : "";
       const topicHint = context?.topic ? `Current conversation topic: ${context.topic}.` : "";
       const recentHint = context?.recentTopics ? `Recent topics the user has discussed: ${context.recentTopics}` : "";
+      const convHint = context?.conversationSnippet ? `Recent conversation:\n${context.conversationSnippet}` : "";
 
       const extractRes = await aiClient.chat.completions.create({
         model: "gpt-4o-mini",
@@ -204,10 +206,10 @@ async function getWebResearch(message: string, aiClient: OpenAI, context?: { lan
 - If it's a career/life topic: search for relevant data, trends, expert advice
 - If it's purely personal/emotional with nothing to research: return NONE
 
-CRITICAL: Make search queries LOCATION-SPECIFIC when the user's context indicates a specific country or region. Use local competitors and market data, not generic US/global ones.
-${langHint} ${topicHint} ${recentHint}
-
-For example, if the user is in Denmark and asks about a food delivery app, search for "food delivery apps in Denmark" and "Wolt Just Eat Denmark market share", NOT "DoorDash Uber Eats competitors".
+CRITICAL: If the user mentions or has mentioned a specific country, city, or region in the message or conversation context below, make search queries SPECIFIC to that market. For example, if they mention Denmark, search "food delivery Denmark competitors", not "food delivery app competitors".
+If NO specific market is mentioned, keep queries general — do NOT assume any country.
+${topicHint} ${recentHint}
+${convHint}
 
 Return ONLY the search queries, one per line. Each query should be 5-10 words. Return NONE if no research would help.`
           },
@@ -440,12 +442,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .slice(0, 5)
         .join(", ");
 
+      const convSnippet = convHistory.length > 0
+        ? convHistory.map((m: any) => `${m.role === "user" ? "USER" : "AI"}: ${m.text.substring(0, 100)}`).join("\n")
+        : "";
+
       const [embeddingResult, webResearch] = await Promise.all([
         hasEnoughHistory ? generateEmbedding(searchQuery) : Promise.resolve(null),
         getWebResearch(message, profile.tier === "own_key" ? aiClient : openai, {
-          language: profile.language,
           topic: currentTopic ?? undefined,
           recentTopics: recentTopicsList || undefined,
+          conversationSnippet: convSnippet || undefined,
         }),
       ]);
 
@@ -454,14 +460,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         semanticContext = await getSemanticContext(userId, queryEmbedding);
       }
 
-      const langMap: Record<string, string> = { da: "Danish (Denmark/Scandinavia)", pt: "Portuguese (Brazil)", en: "English" };
-      const userLang = profile.language || "en";
-      const userContextMsg = `USER_CONTEXT: Language: ${langMap[userLang] || userLang}. ${recentTopicsList ? `Recent topics: ${recentTopicsList}.` : ""} Localize all competitors, market data, and examples to this user's region. Do NOT use US-centric examples unless the user explicitly discusses the US market.`;
+      const userContextMsg = recentTopicsList
+        ? `USER_CONTEXT: Recent topics this user has explored: ${recentTopicsList}. Use these to understand what markets and ideas they care about. Do NOT assume their target market from language — only from what they've actually said.`
+        : "";
 
       const messages: OpenAI.ChatCompletionMessageParam[] = [
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "system", content: userContextMsg },
       ];
+
+      if (userContextMsg) {
+        messages.push({ role: "system", content: userContextMsg });
+      }
 
       if (webResearch) {
         messages.push({
