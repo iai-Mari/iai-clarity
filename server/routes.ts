@@ -32,8 +32,8 @@ When the user shares a business idea, product concept, app idea, or any venture 
 - competitors: 2-5 real companies or products doing something similar. Include what they do well and where they fall short. Use ONLY real companies from the research context — never invent company names.
 - gaps: 2-4 specific areas that existing competitors don't cover well. These should be real openings based on the research.
 - niches: 2-5 specific niches worth pursuing. Each should be a concrete angle with reasoning.
-- tools: 2-5 REAL tools, platforms, APIs, or services the user can use RIGHT NOW to build or validate this idea. Prioritize free/low-cost options. Examples: Replit, Bubble, Figma, Stripe, Shopify, Canva, Lottie, Flutter, RevenueCat, etc. Include the tool's website URL when known.
-- mvp_route: The FASTEST path to a working prototype. Be specific: name the exact tools, give 3-5 concrete steps, and estimate a realistic timeline (e.g., "1 weekend", "3 days"). Prefer AI-assisted coding, no-code builders, or existing platforms over hiring.
+- tools: 2-5 REAL tools, platforms, APIs, or services the user can use RIGHT NOW to build or validate this idea. Prioritize modern AI-powered and no-code tools. ALWAYS include vibe coding tools (Replit Agent, Cursor, Bolt, v0) for any app/software idea. Also consider: Bubble, Figma, Stripe, Shopify, Canva, Lottie, Flutter, RevenueCat, Webflow, Carrd, Gumroad, Notion, Airtable. Include the tool's website URL when known.
+- mvp_route: The FASTEST path to a working prototype. For ANY app or software idea, the #1 approach should be VIBE CODING — using AI coding tools (Replit Agent, Cursor, Bolt) to build a working prototype in hours or days, not weeks. Be extremely specific: name the exact AI tool, what to prompt it with, and the concrete steps. For non-software ideas, suggest the fastest validation method (landing page, pre-sales, social proof). Timeline should be aggressive: "1 weekend", "2-3 days", "tonight". NEVER suggest hiring developers or lengthy planning when vibe coding can get a working MVP in days.
 If the user's message is personal/emotional/not about a venture, leave market_research as null. But when it IS about a venture, ALL 5 sections (competitors, gaps, niches, tools, mvp_route) are REQUIRED.
 
 FACT-BASED GROUNDING:
@@ -449,6 +449,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           extracted_decisions: decisions ?? [],
           assumptions: assumptions ?? [],
           next_question: next_question ?? null,
+          market_research: market_research ?? null,
         })
         .select("id")
         .single();
@@ -790,7 +791,7 @@ Summarize and analyze this content. Store it in your structured response as you 
 
       let query = supabaseAdmin
         .from("sessions")
-        .select("id, topic, user_message, ai_response, summary, extracted_decisions, assumptions, next_question, created_at")
+        .select("id, topic, user_message, ai_response, summary, extracted_decisions, assumptions, next_question, market_research, created_at")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(20);

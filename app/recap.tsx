@@ -16,7 +16,7 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
-import { fetchRecap, RecapSession } from "@/lib/api";
+import { fetchRecap, RecapSession, MarketResearch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
@@ -24,6 +24,83 @@ import Colors from "@/constants/colors";
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function MarketResearchSection({ mr, t }: { mr: MarketResearch; t: (key: string) => string }) {
+  return (
+    <View style={styles.mrContainer}>
+      {mr.competitors?.length > 0 && (
+        <View style={styles.mrSection}>
+          <Text style={[styles.mrSectionTitle, { color: "#FF6B6B" }]}>{t("market_competitors")}</Text>
+          {mr.competitors.map((c, i) => (
+            <View key={i} style={[styles.mrCard, { borderColor: "rgba(255,107,107,0.15)" }]}>
+              <Text style={styles.mrCardTitle}>{c.name}</Text>
+              <Text style={styles.mrCardBody}>{c.what_they_do}</Text>
+              {c.weakness ? <Text style={styles.mrWeakness}>{t("market_weakness")}: {c.weakness}</Text> : null}
+            </View>
+          ))}
+        </View>
+      )}
+
+      {mr.gaps?.length > 0 && (
+        <View style={styles.mrSection}>
+          <Text style={[styles.mrSectionTitle, { color: "#FFB74D" }]}>{t("market_gaps")}</Text>
+          {mr.gaps.map((g, i) => (
+            <View key={i} style={[styles.mrCard, { borderColor: "rgba(255,183,77,0.15)" }]}>
+              <Text style={styles.mrCardTitle}>{g.area}</Text>
+              <Text style={styles.mrCardBody}>{g.why_it_matters}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {mr.niches?.length > 0 && (
+        <View style={styles.mrSection}>
+          <Text style={[styles.mrSectionTitle, { color: "#6BCB77" }]}>{t("market_niches")}</Text>
+          {mr.niches.map((n, i) => (
+            <View key={i} style={[styles.mrCard, { borderColor: "rgba(107,203,119,0.15)" }]}>
+              <Text style={styles.mrCardTitle}>{n.niche}</Text>
+              <Text style={styles.mrCardBody}>{n.potential}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {mr.tools?.length > 0 && (
+        <View style={styles.mrSection}>
+          <Text style={[styles.mrSectionTitle, { color: "#BB86FC" }]}>{t("market_tools")}</Text>
+          {mr.tools.map((tool, i) => (
+            <View key={i} style={[styles.mrCard, { borderColor: "rgba(187,134,252,0.15)" }]}>
+              <Text style={styles.mrCardTitle}>{tool.name}</Text>
+              <Text style={styles.mrCardBody}>{tool.what_it_does}</Text>
+              {tool.url ? <Text style={styles.mrUrl}>{tool.url}</Text> : null}
+            </View>
+          ))}
+        </View>
+      )}
+
+      {mr.mvp_route && (
+        <View style={styles.mrSection}>
+          <Text style={[styles.mrSectionTitle, { color: "#FF8A50" }]}>{t("market_mvp")}</Text>
+          <View style={[styles.mrCard, { borderColor: "rgba(255,138,80,0.15)" }]}>
+            <Text style={styles.mrCardTitle}>{mr.mvp_route.approach}</Text>
+            {mr.mvp_route.steps?.map((step, i) => (
+              <View key={i} style={styles.mvpStepRow}>
+                <Text style={styles.mvpStepNum}>{i + 1}</Text>
+                <Text style={styles.mrCardBody}>{step}</Text>
+              </View>
+            ))}
+            {mr.mvp_route.timeline ? (
+              <View style={styles.timelineBadge}>
+                <Feather name="clock" size={11} color="#FF8A50" />
+                <Text style={styles.timelineText}>{mr.mvp_route.timeline}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      )}
+    </View>
+  );
 }
 
 function SessionCard({ session, index, t }: { session: RecapSession; index: number; t: (key: string) => string }) {
@@ -69,6 +146,13 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
               </View>
             ) : null}
 
+            {session.ai_response ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionLabel}>{t("ai_response_label")}</Text>
+                <Text style={styles.sectionBody}>{session.ai_response}</Text>
+              </View>
+            ) : null}
+
             {session.extracted_decisions?.length > 0 ? (
               <View style={styles.section}>
                 <Text style={styles.sectionLabel}>{t("decisions")}</Text>
@@ -98,6 +182,10 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
                 <View style={styles.questionLine} />
                 <Text style={styles.questionText}>{session.next_question}</Text>
               </View>
+            ) : null}
+
+            {session.market_research ? (
+              <MarketResearchSection mr={session.market_research} t={t} />
             ) : null}
           </View>
         )}
@@ -438,6 +526,78 @@ const styles = StyleSheet.create({
     color: Colors.ACCENT,
     lineHeight: 20,
     flex: 1,
+  },
+  mrContainer: {
+    gap: 16,
+    marginTop: 4,
+  },
+  mrSection: {
+    gap: 8,
+  },
+  mrSectionTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    letterSpacing: 0.8,
+    textTransform: "uppercase" as const,
+  },
+  mrCard: {
+    backgroundColor: "rgba(255,255,255,0.03)",
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 14,
+    gap: 4,
+  },
+  mrCardTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 14,
+    color: Colors.TEXT_PRIMARY,
+  },
+  mrCardBody: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 20,
+    flex: 1,
+  },
+  mrWeakness: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: "#FFB74D",
+    marginTop: 2,
+  },
+  mrUrl: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.ACCENT,
+    marginTop: 2,
+  },
+  mvpStepRow: {
+    flexDirection: "row" as const,
+    alignItems: "flex-start" as const,
+    gap: 8,
+    marginTop: 6,
+  },
+  mvpStepNum: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 13,
+    color: "#FF8A50",
+    width: 18,
+  },
+  timelineBadge: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 5,
+    marginTop: 10,
+    alignSelf: "flex-start" as const,
+    backgroundColor: "rgba(255,138,80,0.1)",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  timelineText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 12,
+    color: "#FF8A50",
   },
 });
 

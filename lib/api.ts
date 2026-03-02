@@ -58,6 +58,7 @@ export interface RecapSession {
   extracted_decisions: string[];
   assumptions: string[];
   next_question: string;
+  market_research?: MarketResearch | null;
   created_at: string;
 }
 
