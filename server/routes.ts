@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "node:http";
+import { createRequire } from "node:module";
 import OpenAI from "openai";
 import express from "express";
 import { verifyToken, supabaseAdmin } from "./supabase";
@@ -37,7 +38,8 @@ Always return valid JSON ONLY in this exact structure:
 connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.`;
 
 async function extractPdfText(buffer: Buffer): Promise<string> {
-  const pdfParse = require("pdf-parse/lib/pdf-parse.js");
+  const esmRequire = createRequire(import.meta.url);
+  const pdfParse = esmRequire("pdf-parse/lib/pdf-parse.js");
   const result = await pdfParse(buffer);
   return result.text?.trim() ?? "";
 }
@@ -444,7 +446,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No content could be extracted from this file" });
       }
 
-      const truncatedText = extractedText.substring(0, 12000);
+      const truncatedText = extractedText.substring(0, 30000);
 
       const { count } = await supabaseAdmin
         .from("sessions")
