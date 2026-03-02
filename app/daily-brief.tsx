@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,16 +8,21 @@ import {
   Platform,
   ActivityIndicator,
   RefreshControl,
+  FlatList,
+  Alert,
 } from "react-native";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient } from "@/lib/query-client";
+import { queryClient, getApiUrl } from "@/lib/query-client";
 import * as SecureStore from "expo-secure-store";
 import { Feather } from "@expo/vector-icons";
-import { fetchDailyBrief, DailyBriefResponse } from "@/lib/api";
+import { fetchDailyBrief, fetchBriefHistory, fetchBriefById, DailyBriefResponse, BriefHistoryItem } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
+import { supabase } from "@/lib/supabase";
 import Colors from "@/constants/colors";
 
 const URGENCY_COLORS: Record<string, string> = {
@@ -49,6 +54,113 @@ function SectionHeader({ icon, title, count, color }: { icon: string; title: str
   );
 }
 
+function BriefContent({ data, t, insets, onRefresh, refreshing, briefId, onDownload, downloading }: {
+  data: DailyBriefResponse;
+  t: (k: string) => string;
+  insets: { bottom: number };
+  onRefresh: () => void;
+  refreshing: boolean;
+  briefId?: string;
+  onDownload?: () => void;
+  downloading?: boolean;
+}) {
+  const brief = data.brief;
+  const dateStr = data.date
+    ? new Date(data.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+    : "";
+
+  return (
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.scrollContent,
+        { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 24) },
+      ]}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.ACCENT} />
+      }
+    >
+      <View style={styles.dateRow}>
+        <Text style={styles.dateText}>{dateStr}</Text>
+        <View style={styles.dateActions}>
+          {briefId && onDownload && (
+            <Pressable style={styles.downloadBtn} onPress={onDownload} disabled={downloading}>
+              {downloading ? (
+                <ActivityIndicator size="small" color={Colors.ACCENT} />
+              ) : (
+                <>
+                  <Feather name="download" size={13} color={Colors.ACCENT} />
+                  <Text style={styles.downloadText}>{t("brief_download")}</Text>
+                </>
+              )}
+            </Pressable>
+          )}
+          <Text style={styles.sessionCountText}>
+            {data.session_count ?? 0} {t("brief_sessions_today")}
+          </Text>
+        </View>
+      </View>
+
+      {brief?.one_liner && (
+        <View style={styles.oneLinerCard}>
+          <Text style={styles.oneLinerText}>{brief.one_liner}</Text>
+        </View>
+      )}
+
+      {brief?.topics_discussed && brief.topics_discussed.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader icon="message-circle" title={t("brief_discussed")} count={brief.topics_discussed.length} color={Colors.ACCENT} />
+          {brief.topics_discussed.map((item, i) => (
+            <View key={i} style={styles.card}>
+              <Text style={styles.cardTitle}>{item.topic}</Text>
+              <Text style={styles.cardBody}>{item.summary}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {brief?.take_action && brief.take_action.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader icon="zap" title={t("brief_take_action")} count={brief.take_action.length} color="#6BCB77" />
+          {brief.take_action.map((item, i) => (
+            <View key={i} style={[styles.card, styles.actionCard]}>
+              <View style={styles.cardTitleRow}>
+                <Text style={[styles.cardTitle, { flex: 1 }]}>{item.title}</Text>
+                <UrgencyBadge urgency={item.urgency} t={t} />
+              </View>
+              <Text style={styles.cardBody}>{item.reasoning}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {brief?.reconsider && brief.reconsider.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader icon="alert-triangle" title={t("brief_reconsider")} count={brief.reconsider.length} color="#FFB74D" />
+          {brief.reconsider.map((item, i) => (
+            <View key={i} style={[styles.card, styles.reconsiderCard]}>
+              <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.cardBody}>{item.reasoning}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {brief?.opportunities && brief.opportunities.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader icon="compass" title={t("brief_opportunities")} count={brief.opportunities.length} color="#64B5F6" />
+          {brief.opportunities.map((item, i) => (
+            <View key={i} style={[styles.card, styles.opportunityCard]}>
+              <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.cardBody}>{item.reasoning}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
 function DailyBriefInner() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -57,6 +169,12 @@ function DailyBriefInner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [history, setHistory] = useState<BriefHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [viewingBriefId, setViewingBriefId] = useState<string | undefined>(undefined);
+  const [downloading, setDownloading] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
 
   const loadBrief = async (isRefresh = false) => {
     try {
@@ -73,6 +191,7 @@ function DailyBriefInner() {
 
       const result = await fetchDailyBrief(apiKey ?? undefined);
       setData(result);
+      setViewingBriefId(result.brief_id ?? undefined);
     } catch (err: any) {
       setError(err.message || "Failed to load brief");
     } finally {
@@ -81,13 +200,95 @@ function DailyBriefInner() {
     }
   };
 
+  const loadHistory = async () => {
+    try {
+      setHistoryLoading(true);
+      setHistoryError(false);
+      const items = await fetchBriefHistory();
+      setHistory(items);
+    } catch (err: any) {
+      console.error("Failed to load brief history:", err);
+      setHistoryError(true);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const loadPastBrief = async (briefId: string) => {
+    try {
+      setLoading(true);
+      setShowHistory(false);
+      setError(null);
+
+      let apiKey: string | null = null;
+      if (Platform.OS !== "web") {
+        try {
+          apiKey = await SecureStore.getItemAsync("openai_api_key");
+        } catch {}
+      }
+
+      const result = await fetchBriefById(briefId, apiKey ?? undefined);
+      setData(result);
+      setViewingBriefId(briefId);
+    } catch (err: any) {
+      setError(err.message || "Failed to load brief");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDownload = useCallback(async () => {
+    if (!viewingBriefId || downloading) return;
+    try {
+      setDownloading(true);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      if (!token) return;
+
+      const baseUrl = getApiUrl();
+      const url = `${baseUrl}/api/daily-briefs/${viewingBriefId}/download`;
+
+      if (Platform.OS === "web") {
+        const res = await globalThis.fetch(url, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const html = await res.text();
+        const blob = new Blob([html], { type: "text/html" });
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = `iAI-Clarity-Brief.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(blobUrl);
+      } else {
+        const res = await globalThis.fetch(url, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const html = await res.text();
+        const fileUri = FileSystem.documentDirectory + `iAI-Clarity-Brief-${viewingBriefId.slice(0, 8)}.html`;
+        await FileSystem.writeAsStringAsync(fileUri, html, { encoding: FileSystem.EncodingType.UTF8 });
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) {
+          await Sharing.shareAsync(fileUri, { mimeType: "text/html", dialogTitle: "iAI Clarity Brief" });
+        } else {
+          Alert.alert("Saved", `Brief saved to ${fileUri}`);
+        }
+      }
+    } catch (err: any) {
+      console.error("Download failed:", err);
+      Alert.alert("Error", "Could not download the brief.");
+    } finally {
+      setDownloading(false);
+    }
+  }, [viewingBriefId, downloading]);
+
   useEffect(() => {
     if (session) loadBrief();
   }, [session]);
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
-  const brief = data?.brief;
-  const todayStr = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
@@ -95,11 +296,91 @@ function DailyBriefInner() {
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
           <Feather name="arrow-left" size={20} color={Colors.TEXT_SECONDARY} />
         </Pressable>
-        <Text style={styles.headerTitle}>{t("brief_title")}</Text>
-        <View style={{ width: 36 }} />
+        <Text style={styles.headerTitle}>
+          {showHistory ? t("brief_history") : t("brief_title")}
+        </Text>
+        <Pressable
+          style={styles.historyBtn}
+          onPress={() => {
+            if (showHistory) {
+              setShowHistory(false);
+            } else {
+              setShowHistory(true);
+              loadHistory();
+            }
+          }}
+        >
+          <Feather
+            name={showHistory ? "sun" : "archive"}
+            size={18}
+            color={showHistory ? Colors.ACCENT : Colors.TEXT_SECONDARY}
+          />
+        </Pressable>
       </View>
 
-      {loading ? (
+      {viewingBriefId && !showHistory && (
+        <Pressable
+          style={styles.backToTodayBtn}
+          onPress={() => loadBrief()}
+        >
+          <Feather name="arrow-left" size={14} color={Colors.ACCENT} />
+          <Text style={styles.backToTodayText}>{t("brief_back_today")}</Text>
+        </Pressable>
+      )}
+
+      {showHistory ? (
+        historyLoading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator color={Colors.ACCENT} size="large" />
+          </View>
+        ) : historyError ? (
+          <View style={styles.centered}>
+            <Feather name="alert-circle" size={28} color={Colors.TEXT_MUTED} />
+            <Text style={styles.errorMsg}>{t("could_not_load")}</Text>
+            <Pressable style={styles.retryBtn} onPress={loadHistory}>
+              <Text style={styles.retryText}>{t("retry")}</Text>
+            </Pressable>
+          </View>
+        ) : history.length === 0 ? (
+          <View style={styles.centered}>
+            <Feather name="archive" size={28} color={Colors.TEXT_MUTED} />
+            <Text style={styles.emptyMsg}>{t("brief_no_history")}</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={history}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={[
+              styles.historyList,
+              { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 24) },
+            ]}
+            renderItem={({ item }) => {
+              const dateStr = new Date(item.date + "T12:00:00").toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              });
+              return (
+                <Pressable
+                  style={styles.historyItem}
+                  onPress={() => loadPastBrief(item.id)}
+                >
+                  <View style={styles.historyItemLeft}>
+                    <Text style={styles.historyDate}>{dateStr}</Text>
+                    <Text style={styles.historyOneLiner} numberOfLines={2}>
+                      {item.one_liner || "—"}
+                    </Text>
+                  </View>
+                  <View style={styles.historyItemRight}>
+                    <Text style={styles.historySessionCount}>{item.session_count}</Text>
+                    <Feather name="chevron-right" size={16} color={Colors.TEXT_MUTED} />
+                  </View>
+                </Pressable>
+              );
+            }}
+          />
+        )
+      ) : loading ? (
         <View style={styles.centered}>
           <ActivityIndicator color={Colors.ACCENT} size="large" />
           <Text style={styles.loadingText}>{t("brief_generating")}</Text>
@@ -118,100 +399,16 @@ function DailyBriefInner() {
           <Text style={styles.emptyMsg}>{t("brief_no_data")}</Text>
         </View>
       ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 24) },
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => loadBrief(true)} tintColor={Colors.ACCENT} />
-          }
-        >
-          <View style={styles.dateRow}>
-            <Text style={styles.dateText}>{todayStr}</Text>
-            <Text style={styles.sessionCountText}>
-              {data.session_count ?? 0} {t("brief_sessions_today")}
-            </Text>
-          </View>
-
-          {brief?.one_liner && (
-            <View style={styles.oneLinerCard}>
-              <Text style={styles.oneLinerText}>{brief.one_liner}</Text>
-            </View>
-          )}
-
-          {brief?.topics_discussed && brief.topics_discussed.length > 0 && (
-            <View style={styles.section}>
-              <SectionHeader
-                icon="message-circle"
-                title={t("brief_discussed")}
-                count={brief.topics_discussed.length}
-                color={Colors.ACCENT}
-              />
-              {brief.topics_discussed.map((item, i) => (
-                <View key={i} style={styles.card}>
-                  <Text style={styles.cardTitle}>{item.topic}</Text>
-                  <Text style={styles.cardBody}>{item.summary}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {brief?.take_action && brief.take_action.length > 0 && (
-            <View style={styles.section}>
-              <SectionHeader
-                icon="zap"
-                title={t("brief_take_action")}
-                count={brief.take_action.length}
-                color="#6BCB77"
-              />
-              {brief.take_action.map((item, i) => (
-                <View key={i} style={[styles.card, styles.actionCard]}>
-                  <View style={styles.cardTitleRow}>
-                    <Text style={[styles.cardTitle, { flex: 1 }]}>{item.title}</Text>
-                    <UrgencyBadge urgency={item.urgency} t={t} />
-                  </View>
-                  <Text style={styles.cardBody}>{item.reasoning}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {brief?.reconsider && brief.reconsider.length > 0 && (
-            <View style={styles.section}>
-              <SectionHeader
-                icon="alert-triangle"
-                title={t("brief_reconsider")}
-                count={brief.reconsider.length}
-                color="#FFB74D"
-              />
-              {brief.reconsider.map((item, i) => (
-                <View key={i} style={[styles.card, styles.reconsiderCard]}>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <Text style={styles.cardBody}>{item.reasoning}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {brief?.opportunities && brief.opportunities.length > 0 && (
-            <View style={styles.section}>
-              <SectionHeader
-                icon="compass"
-                title={t("brief_opportunities")}
-                count={brief.opportunities.length}
-                color="#64B5F6"
-              />
-              {brief.opportunities.map((item, i) => (
-                <View key={i} style={[styles.card, styles.opportunityCard]}>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <Text style={styles.cardBody}>{item.reasoning}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </ScrollView>
+        <BriefContent
+          data={data}
+          t={t}
+          insets={insets}
+          onRefresh={() => viewingBriefId ? loadPastBrief(viewingBriefId) : loadBrief(true)}
+          refreshing={refreshing}
+          briefId={viewingBriefId}
+          onDownload={viewingBriefId ? handleDownload : undefined}
+          downloading={downloading}
+        />
       )}
     </View>
   );
@@ -243,6 +440,27 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.TEXT_PRIMARY,
     letterSpacing: -0.2,
+  },
+  historyBtn: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
+  backToTodayBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.BORDER,
+  },
+  backToTodayText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    color: Colors.ACCENT,
   },
   scrollContent: {
     padding: 16,
@@ -291,6 +509,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  dateActions: {
+    alignItems: "flex-end",
+    gap: 4,
+  },
+  downloadBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: Colors.ACCENT_DIM,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(200,180,255,0.15)",
+  },
+  downloadText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 11,
+    color: Colors.ACCENT,
   },
   dateText: {
     fontFamily: "Inter_600SemiBold",
@@ -394,6 +632,48 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     fontSize: 10,
     letterSpacing: 0.3,
+  },
+  historyList: {
+    padding: 16,
+    gap: 8,
+  },
+  historyItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: Colors.SURFACE,
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+    marginBottom: 8,
+  },
+  historyItemLeft: {
+    flex: 1,
+    gap: 4,
+  },
+  historyDate: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 14,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -0.2,
+  },
+  historyOneLiner: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 18,
+  },
+  historyItemRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginLeft: 12,
+  },
+  historySessionCount: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    color: Colors.TEXT_MUTED,
   },
 });
 

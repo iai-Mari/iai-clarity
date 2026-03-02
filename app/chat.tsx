@@ -21,7 +21,7 @@ import * as SecureStore from "expo-secure-store";
 import * as DocumentPicker from "expo-document-picker";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
-import { sendMessage, transcribeAudio, uploadFile, ChatResponse } from "@/lib/api";
+import { sendMessage, transcribeAudio, uploadFile, ChatResponse, MarketResearch } from "@/lib/api";
 import Colors from "@/constants/colors";
 
 type MessageRole = "user" | "ai";
@@ -33,6 +33,7 @@ interface Message {
   question?: string;
   topic?: string;
   connectedThoughts?: string[];
+  marketResearch?: MarketResearch | null;
 }
 
 function UserBubble({ text }: { text: string }) {
@@ -45,7 +46,55 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-function AIBubble({ text, question, topic, connectedThoughts, connectedLabel }: { text: string; question?: string; topic?: string; connectedThoughts?: string[]; connectedLabel: string }) {
+function MarketResearchSection({ research, t }: { research: MarketResearch; t: (k: string) => string }) {
+  return (
+    <View style={styles.marketWrap}>
+      <View style={styles.marketHeader}>
+        <Feather name="bar-chart-2" size={12} color="#64B5F6" />
+        <Text style={styles.marketHeaderText}>{t("market_research_title")}</Text>
+      </View>
+
+      {research.competitors?.length > 0 && (
+        <View style={styles.marketSection}>
+          <Text style={styles.marketSectionTitle}>{t("market_competitors")}</Text>
+          {research.competitors.map((c, i) => (
+            <View key={i} style={styles.marketItem}>
+              <Text style={styles.marketItemName}>{c.name}</Text>
+              <Text style={styles.marketItemDesc}>{c.what_they_do}</Text>
+              <Text style={styles.marketItemWeak}>{t("market_weakness")}: {c.weakness}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {research.gaps?.length > 0 && (
+        <View style={styles.marketSection}>
+          <Text style={[styles.marketSectionTitle, { color: "#FFB74D" }]}>{t("market_gaps")}</Text>
+          {research.gaps.map((g, i) => (
+            <View key={i} style={styles.marketItem}>
+              <Text style={styles.marketItemName}>{g.area}</Text>
+              <Text style={styles.marketItemDesc}>{g.why_it_matters}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {research.niches?.length > 0 && (
+        <View style={styles.marketSection}>
+          <Text style={[styles.marketSectionTitle, { color: "#6BCB77" }]}>{t("market_niches")}</Text>
+          {research.niches.map((n, i) => (
+            <View key={i} style={styles.marketItem}>
+              <Text style={styles.marketItemName}>{n.niche}</Text>
+              <Text style={styles.marketItemDesc}>{n.potential}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function AIBubble({ text, question, topic, connectedThoughts, connectedLabel, marketResearch, t }: { text: string; question?: string; topic?: string; connectedThoughts?: string[]; connectedLabel: string; marketResearch?: MarketResearch | null; t: (k: string) => string }) {
   return (
     <View style={styles.aiBubbleWrap}>
       {topic ? (
@@ -59,6 +108,9 @@ function AIBubble({ text, question, topic, connectedThoughts, connectedLabel }: 
           <View style={styles.questionLine} />
           <Text style={styles.questionText}>{question}</Text>
         </View>
+      ) : null}
+      {marketResearch && (marketResearch.competitors?.length > 0 || marketResearch.gaps?.length > 0 || marketResearch.niches?.length > 0) ? (
+        <MarketResearchSection research={marketResearch} t={t} />
       ) : null}
       {connectedThoughts && connectedThoughts.length > 0 ? (
         <View style={styles.connectedWrap}>
@@ -230,6 +282,7 @@ export default function ChatScreen() {
         question: res.next_question,
         topic: res.topic,
         connectedThoughts: res.connected_thoughts ?? [],
+        marketResearch: (res as any).market_research ?? null,
       };
       setMessages((prev) => [aiMsg, ...prev]);
     } catch (err: any) {
@@ -279,6 +332,7 @@ export default function ChatScreen() {
         question: res.next_question,
         topic: res.topic,
         connectedThoughts: res.connected_thoughts ?? [],
+        marketResearch: res.market_research ?? null,
       };
       setMessages((prev) => [aiMsg, ...prev]);
     } catch (err: any) {
@@ -301,8 +355,8 @@ export default function ChatScreen() {
   const connectedLabel = t("connected_past");
   const renderItem = useCallback(({ item }: { item: Message }) => {
     if (item.role === "user") return <UserBubble text={item.text} />;
-    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} connectedLabel={connectedLabel} />;
-  }, [connectedLabel]);
+    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} connectedLabel={connectedLabel} marketResearch={item.marketResearch} t={t} />;
+  }, [connectedLabel, t]);
 
   const ListHeader = sending ? <TypingIndicator label={t("thinking")} /> : null;
 
@@ -622,6 +676,62 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.TEXT_SECONDARY,
     lineHeight: 18,
+  },
+  marketWrap: {
+    backgroundColor: "rgba(100,181,246,0.06)",
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(100,181,246,0.12)",
+    gap: 12,
+    alignSelf: "stretch",
+  },
+  marketHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  marketHeaderText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#64B5F6",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  marketSection: {
+    gap: 6,
+  },
+  marketSectionTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#64B5F6",
+    letterSpacing: 0.3,
+  },
+  marketItem: {
+    backgroundColor: "rgba(255,255,255,0.03)",
+    borderRadius: 8,
+    padding: 10,
+    gap: 3,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.05)",
+  },
+  marketItemName: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: Colors.TEXT_PRIMARY,
+  },
+  marketItemDesc: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 18,
+  },
+  marketItemWeak: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: "rgba(255,183,77,0.7)",
+    lineHeight: 16,
+    fontStyle: "italic",
   },
   typingWrap: {
     flexDirection: "row",

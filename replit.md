@@ -43,6 +43,7 @@ constants/
 
 supabase-schema.sql    # SQL for sessions table
 supabase-schema-v2.sql # SQL for public.users (tier, language, name), triggers, monthly count
+supabase-schema-v3.sql # SQL for daily_briefs table (brief history)
 ```
 
 ## Setup
@@ -80,7 +81,8 @@ Frontend env vars (passed via Start Frontend workflow command):
 - Auth: Bearer token (Supabase JWT)
 - Body: `{ message: string }`
 - Headers: `X-User-Api-Key` (optional, for own_key tier)
-- Returns: `{ topic, summary, decisions[], assumptions[], next_question, response_text, connected_thoughts[] }`
+- Returns: `{ topic, summary, decisions[], assumptions[], next_question, response_text, connected_thoughts[], market_research? }`
+- `market_research` (when present): `{ competitors[{name, what_they_do, weakness}], gaps[{area, why_it_matters}], niches[{niche, potential}] }` — only populated for business/product ideas with web research
 - Tier enforcement: free = 10/month (402 on limit), own_key requires API key header, subscribed = unlimited
 - Generates embeddings for semantic memory after each message
 
@@ -111,9 +113,22 @@ Frontend env vars (passed via Start Frontend workflow command):
 - Auth: Bearer token
 - Query: `?tz_offset=number` (client timezone offset in minutes, from `new Date().getTimezoneOffset()`)
 - Headers: `X-User-Api-Key` (optional, for own_key tier)
-- Returns: `{ has_data: boolean, date: string, session_count?: number, brief?: { topics_discussed[], take_action[], reconsider[], opportunities[], one_liner } }`
+- Returns: `{ has_data: boolean, date: string, session_count?: number, brief_id?: string, brief?: { topics_discussed[], take_action[], reconsider[], opportunities[], one_liner } }`
 - Pulls today's sessions (timezone-adjusted), cross-references full history (last 50 sessions), uses GPT-4o-mini to generate structured actionable insights
+- Automatically saves brief to `daily_briefs` table for history
 - Responds in user's preferred language (en/pt/da)
+
+### GET /api/daily-briefs/history
+- Auth: Bearer token
+- Returns: array of `{ id, date, session_count, one_liner }` — last 30 briefs, most recent first
+
+### GET /api/daily-briefs/:id
+- Auth: Bearer token
+- Returns: full brief data for a specific past brief
+
+### GET /api/daily-briefs/:id/download
+- Auth: Bearer token
+- Returns: branded HTML document with iAI watermark, dark theme, contact info (hello@get-iai.com)
 
 ### GET /api/me
 - Auth: Bearer token
@@ -139,10 +154,11 @@ Frontend env vars (passed via Start Frontend workflow command):
 - **Profile Page**: Accessible by tapping iAI logo. Shows email, editable name, plan info, language toggle, API key input, upgrade button, sign out.
 - **Paywall**: Shown when free limit hit (402 from backend). Three cards: Subscribe, BYOK, Stay Free. Subscribe opens payment modal with Denmark/Brazil/Other tabs.
 - **File Upload**: Tap paperclip icon to upload PDFs, images, audio, or text files. Content is extracted (PDF text, image OCR, audio transcription), summarized by AI, and stored to memory/dashboard. Supports all file types.
-- **Daily Brief**: End-of-day intelligence brief. Accessible via sun icon in chat header. Analyzes all conversations from today against full history. Shows: topics discussed, actionable items (with urgency), things to reconsider/drop (with fact-based reasoning), and opportunities spotted. Responds in user's language.
+- **Daily Brief**: End-of-day intelligence brief. Accessible via sun icon in chat header. Analyzes all conversations from today against full history. Shows: topics discussed, actionable items (with urgency), things to reconsider/drop (with fact-based reasoning), and opportunities spotted. Responds in user's language. Briefs are saved to `daily_briefs` table — browse past briefs via archive icon. Download any brief as a branded HTML report with iAI watermark and contact info (hello@get-iai.com).
 - **Topic Dashboard**: Groups sessions by topic, shows ideas/decisions/assumptions per topic with visual timeline. Accessible via grid icon in chat header.
 - **Semantic Memory**: Messages embedded with text-embedding-3-small (via direct OpenAI API, not Replit proxy). Semantically similar past thinking injected into AI context with dates, decisions, and user quotes for stronger cross-session connections.
-- **Web Research**: Each chat message triggers a background web search (DuckDuckGo/Wikipedia). Results are fed to GPT as factual context so responses cite real data, statistics, and sources instead of relying solely on training data.
+- **Market Intelligence**: When a business/product/app idea is discussed, the AI automatically researches competitors, identifies market gaps, and suggests 2-5 niches worth pursuing — all fact-based from live web research. Displayed as a collapsible section in chat responses.
+- **Web Research**: Each chat message triggers 1-3 parallel web searches (DuckDuckGo/Wikipedia) based on the topic. Results are fed to GPT as factual context so responses cite real data, statistics, and sources instead of relying solely on training data.
 - **Adaptive Mode**: AI detects whether user needs sharpening (challenge assumptions, find contradictions) or brainstorming (generate real, specific, creative ideas). Switches automatically based on user's message intent.
 - **Voice Input**: Tap mic to record (16kHz mono 32kbps), tap again to stop. Transcribed via Whisper.
 - **iAI™ Branding**: Bold "iAI" with superscript TM, 3D emboss container. Logo in chat navigates to profile.

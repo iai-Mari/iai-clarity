@@ -2,6 +2,28 @@ import { fetch } from "expo/fetch";
 import { getApiUrl } from "@/lib/query-client";
 import { supabase } from "@/lib/supabase";
 
+export interface MarketCompetitor {
+  name: string;
+  what_they_do: string;
+  weakness: string;
+}
+
+export interface MarketGap {
+  area: string;
+  why_it_matters: string;
+}
+
+export interface MarketNiche {
+  niche: string;
+  potential: string;
+}
+
+export interface MarketResearch {
+  competitors: MarketCompetitor[];
+  gaps: MarketGap[];
+  niches: MarketNiche[];
+}
+
 export interface ChatResponse {
   topic: string;
   summary: string;
@@ -10,6 +32,7 @@ export interface ChatResponse {
   next_question: string;
   response_text: string;
   connected_thoughts: string[];
+  market_research?: MarketResearch | null;
 }
 
 export interface RecapSession {
@@ -207,6 +230,7 @@ export interface DailyBriefResponse {
   has_data: boolean;
   date: string;
   session_count?: number;
+  brief_id?: string | null;
   brief?: {
     topics_discussed: { topic: string; summary: string }[];
     take_action: { title: string; reasoning: string; urgency: "high" | "medium" | "low" }[];
@@ -245,4 +269,56 @@ export async function updateProfileName(name: string): Promise<void> {
     body: JSON.stringify({ name }),
   });
   if (!res.ok) throw new Error("Failed to update profile");
+}
+
+export interface BriefHistoryItem {
+  id: string;
+  date: string;
+  session_count: number;
+  one_liner: string;
+}
+
+export async function fetchBriefHistory(): Promise<BriefHistoryItem[]> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/daily-briefs/history", baseUrl);
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
+export async function fetchBriefById(briefId: string, userApiKey?: string): Promise<DailyBriefResponse> {
+  const headers = await getAuthHeaders();
+  if (userApiKey) {
+    headers["X-User-Api-Key"] = userApiKey;
+  }
+  const baseUrl = getApiUrl();
+  const url = new URL(`/api/daily-briefs/${briefId}`, baseUrl);
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
+export async function downloadBriefHtml(briefId: string): Promise<string> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL(`/api/daily-briefs/${briefId}/download`, baseUrl);
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.text();
 }

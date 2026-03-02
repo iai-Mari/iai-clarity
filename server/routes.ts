@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import OpenAI from "openai";
 import express from "express";
-import { verifyToken, supabaseAdmin } from "./supabase";
+import { verifyToken, supabaseAdmin, ensureDailyBriefsTable } from "./supabase";
 import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -227,6 +227,8 @@ async function getUserProfile(userId: string) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  ensureDailyBriefsTable().catch(() => {});
+
   app.get("/api/me", async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);
@@ -413,7 +415,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "AI returned invalid JSON" });
       }
 
-      const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts } = parsed;
+      const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts, market_research } = parsed;
 
       const { data: inserted, error: insertError } = await supabaseAdmin
         .from("sessions")
@@ -434,7 +436,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("DB insert error:", insertError);
       }
 
-      res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [] });
+      res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [], market_research: market_research ?? null });
 
       if (inserted?.id && summary) {
         const embedText = `${message} ${summary}`;
@@ -896,14 +898,205 @@ Rules:
         return res.status(500).json({ error: "Failed to generate brief" });
       }
 
+      const { data: savedBrief } = await supabaseAdmin
+        .from("daily_briefs")
+        .upsert({
+          user_id: userId,
+          date: todayStartUtc.toISOString().split("T")[0],
+          session_count: todaySessions.length,
+          brief_data: brief,
+          created_at: new Date().toISOString(),
+        }, { onConflict: "user_id,date" })
+        .select("id")
+        .single();
+
       return res.json({
         has_data: true,
         date: todayStartUtc.toISOString(),
         session_count: todaySessions.length,
         brief,
+        brief_id: savedBrief?.id ?? null,
       });
     } catch (err: any) {
       console.error("Daily brief error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/daily-briefs/history", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+
+      const { data: briefs, error } = await supabaseAdmin
+        .from("daily_briefs")
+        .select("id, date, session_count, brief_data")
+        .eq("user_id", userId)
+        .order("date", { ascending: false })
+        .limit(30);
+
+      if (error) throw new Error(error.message);
+
+      const result = (briefs ?? []).map((b: any) => ({
+        id: b.id,
+        date: b.date,
+        session_count: b.session_count,
+        one_liner: b.brief_data?.one_liner ?? "",
+      }));
+
+      return res.json(result);
+    } catch (err: any) {
+      console.error("Brief history error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/daily-briefs/:id", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const briefId = req.params.id;
+
+      const { data: brief, error } = await supabaseAdmin
+        .from("daily_briefs")
+        .select("*")
+        .eq("id", briefId)
+        .eq("user_id", userId)
+        .single();
+
+      if (error || !brief) {
+        return res.status(404).json({ error: "Brief not found" });
+      }
+
+      return res.json({
+        has_data: true,
+        date: brief.date,
+        session_count: brief.session_count,
+        brief: brief.brief_data,
+      });
+    } catch (err: any) {
+      console.error("Brief by ID error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/daily-briefs/:id/download", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const briefId = req.params.id;
+
+      const { data: briefRow, error } = await supabaseAdmin
+        .from("daily_briefs")
+        .select("*")
+        .eq("id", briefId)
+        .eq("user_id", userId)
+        .single();
+
+      if (error || !briefRow) {
+        return res.status(404).json({ error: "Brief not found" });
+      }
+
+      const brief = briefRow.brief_data;
+      const dateStr = new Date(briefRow.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+      const topicsHtml = (brief.topics_discussed ?? []).map((t: any) =>
+        `<div class="card"><div class="card-title">${t.topic}</div><div class="card-body">${t.summary}</div></div>`
+      ).join("");
+
+      const actionsHtml = (brief.take_action ?? []).map((t: any) => {
+        const urgencyColor = t.urgency === "high" ? "#FF4D6D" : t.urgency === "medium" ? "#FFB74D" : "#6BCB77";
+        return `<div class="card action-card"><div class="card-title-row"><span class="card-title">${t.title}</span><span class="urgency" style="color:${urgencyColor};background:${urgencyColor}15">${t.urgency.toUpperCase()}</span></div><div class="card-body">${t.reasoning}</div></div>`;
+      }).join("");
+
+      const reconsiderHtml = (brief.reconsider ?? []).map((t: any) =>
+        `<div class="card reconsider-card"><div class="card-title">${t.title}</div><div class="card-body">${t.reasoning}</div></div>`
+      ).join("");
+
+      const opportunitiesHtml = (brief.opportunities ?? []).map((t: any) =>
+        `<div class="card opportunity-card"><div class="card-title">${t.title}</div><div class="card-body">${t.reasoning}</div></div>`
+      ).join("");
+
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iAI Clarity — Daily Brief ${dateStr}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #0A0A12; color: #E8E6F0; padding: 40px 20px; min-height: 100vh; }
+  .container { max-width: 680px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 40px; padding-bottom: 24px; border-bottom: 1px solid rgba(200,180,255,0.1); }
+  .logo { font-size: 36px; font-weight: 700; color: #fff; letter-spacing: -1.5px; }
+  .logo-tm { font-size: 10px; color: rgba(200,180,255,0.6); vertical-align: super; }
+  .logo-clarity { font-size: 18px; font-weight: 600; color: #C8B4FF; margin-top: 2px; letter-spacing: 2px; text-transform: uppercase; }
+  .date { font-size: 14px; color: rgba(200,180,255,0.5); margin-top: 12px; }
+  .session-count { font-size: 12px; color: rgba(200,180,255,0.35); margin-top: 4px; }
+  .one-liner { background: rgba(200,180,255,0.08); border: 1px solid rgba(200,180,255,0.15); border-radius: 12px; padding: 20px; margin-bottom: 32px; text-align: center; }
+  .one-liner-text { font-size: 16px; font-weight: 600; color: #C8B4FF; line-height: 1.5; }
+  .section { margin-bottom: 28px; }
+  .section-title { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .section-title .dot { width: 8px; height: 8px; border-radius: 4px; }
+  .card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; margin-bottom: 10px; }
+  .action-card { border-color: rgba(107,203,119,0.15); }
+  .reconsider-card { border-color: rgba(255,183,77,0.15); }
+  .opportunity-card { border-color: rgba(100,181,246,0.15); }
+  .card-title { font-size: 14px; font-weight: 600; color: #E8E6F0; margin-bottom: 6px; }
+  .card-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .card-body { font-size: 13px; color: rgba(200,180,255,0.6); line-height: 1.6; }
+  .urgency { font-size: 10px; font-weight: 600; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 10px; }
+  .footer { text-align: center; margin-top: 48px; padding-top: 24px; border-top: 1px solid rgba(200,180,255,0.08); }
+  .footer-logo { font-size: 20px; font-weight: 700; color: rgba(255,255,255,0.3); letter-spacing: -1px; }
+  .footer-tm { font-size: 8px; color: rgba(200,180,255,0.2); vertical-align: super; }
+  .footer-tagline { font-size: 11px; color: rgba(200,180,255,0.25); margin-top: 4px; }
+  .footer-contact { font-size: 11px; color: rgba(200,180,255,0.3); margin-top: 8px; }
+  .footer-contact a { color: #C8B4FF; text-decoration: none; }
+  .footer-url { font-size: 10px; color: rgba(200,180,255,0.2); margin-top: 4px; }
+  @media print { body { background: #0A0A12; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo">iAI<span class="logo-tm">\u2122</span></div>
+    <div class="logo-clarity">Clarity</div>
+    <div class="date">${dateStr}</div>
+    <div class="session-count">${briefRow.session_count} sessions analyzed</div>
+  </div>
+
+  ${brief.one_liner ? `<div class="one-liner"><div class="one-liner-text">${brief.one_liner}</div></div>` : ""}
+
+  ${topicsHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#C8B4FF"></span><span style="color:#C8B4FF">What you discussed</span></div>${topicsHtml}</div>` : ""}
+
+  ${actionsHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#6BCB77"></span><span style="color:#6BCB77">Take action</span></div>${actionsHtml}</div>` : ""}
+
+  ${reconsiderHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#FFB74D"></span><span style="color:#FFB74D">Reconsider or drop</span></div>${reconsiderHtml}</div>` : ""}
+
+  ${opportunitiesHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#64B5F6"></span><span style="color:#64B5F6">Opportunities spotted</span></div>${opportunitiesHtml}</div>` : ""}
+
+  <div class="footer">
+    <div class="footer-logo">iAI<span class="footer-tm">\u2122</span> Clarity</div>
+    <div class="footer-tagline">Your thinking, sharpened.</div>
+    <div class="footer-contact"><a href="mailto:hello@get-iai.com">hello@get-iai.com</a></div>
+    <div class="footer-url">get-iai.com</div>
+  </div>
+</div>
+</body>
+</html>`;
+
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="iAI-Clarity-Brief-${briefRow.date}.html"`);
+      return res.send(html);
+    } catch (err: any) {
+      console.error("Brief download error:", err);
       if (err.message?.includes("token") || err.message?.includes("auth")) {
         return res.status(401).json({ error: err.message });
       }
