@@ -67,12 +67,17 @@ Always return valid JSON ONLY in this exact structure:
   "market_research": null or {
     "competitors": [{"name": "Company Name", "what_they_do": "brief description", "weakness": "where they fall short"}],
     "gaps": [{"area": "gap description", "why_it_matters": "brief reasoning"}],
-    "niches": [{"niche": "specific angle", "potential": "why worth pursuing"}]
+    "niches": [{"niche": "specific angle", "potential": "why worth pursuing"}],
+    "tools": [{"name": "Tool/Platform Name", "what_it_does": "how it helps build or validate this idea", "url": "website if known, or empty string"}],
+    "mvp_route": {"approach": "the fastest way to build and test a minimum viable product", "steps": ["step 1", "step 2", "step 3"], "timeline": "realistic timeframe like '1 weekend' or '2 weeks'"}
   }
 }
 
 connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.
-market_research should ONLY be populated when the user discusses a business/product/app idea AND web research context is provided. For personal/emotional topics, set it to null.`;
+market_research should ONLY be populated when the user discusses a business/product/app idea AND web research context is provided. For personal/emotional topics, set it to null.
+When populating market_research:
+- tools: List 2-5 real tools, platforms, or services that would help the user build, launch, or validate this idea. Prioritize free/low-cost options. Include no-code tools, APIs, frameworks, marketplaces — whatever gets them moving fastest.
+- mvp_route: The single fastest path to a working prototype or proof of concept. Be extremely specific and actionable. Prefer vibe coding with AI, no-code builders, or existing platforms over hiring developers. Steps should be doable in days, not months.`;
 
 async function webSearch(query: string): Promise<string> {
   try {

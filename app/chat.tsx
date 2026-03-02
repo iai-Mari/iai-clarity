@@ -90,6 +90,40 @@ function MarketResearchSection({ research, t }: { research: MarketResearch; t: (
           ))}
         </View>
       )}
+
+      {research.tools && research.tools.length > 0 && (
+        <View style={styles.marketSection}>
+          <Text style={[styles.marketSectionTitle, { color: "#CE93D8" }]}>{t("market_tools")}</Text>
+          {research.tools.map((tool, i) => (
+            <View key={i} style={styles.marketItem}>
+              <Text style={styles.marketItemName}>{tool.name}</Text>
+              <Text style={styles.marketItemDesc}>{tool.what_it_does}</Text>
+              {tool.url ? <Text style={styles.marketItemUrl}>{tool.url}</Text> : null}
+            </View>
+          ))}
+        </View>
+      )}
+
+      {research.mvp_route && (
+        <View style={styles.marketSection}>
+          <Text style={[styles.marketSectionTitle, { color: "#FF8A65" }]}>{t("market_mvp")}</Text>
+          <View style={styles.marketItem}>
+            <Text style={styles.marketItemName}>{research.mvp_route.approach}</Text>
+            {research.mvp_route.steps?.map((step, i) => (
+              <View key={i} style={styles.mvpStepRow}>
+                <Text style={styles.mvpStepNum}>{i + 1}</Text>
+                <Text style={styles.marketItemDesc}>{step}</Text>
+              </View>
+            ))}
+            {research.mvp_route.timeline ? (
+              <View style={styles.mvpTimeline}>
+                <Feather name="clock" size={11} color="#FF8A65" />
+                <Text style={styles.mvpTimelineText}>{research.mvp_route.timeline}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -109,7 +143,7 @@ function AIBubble({ text, question, topic, connectedThoughts, connectedLabel, ma
           <Text style={styles.questionText}>{question}</Text>
         </View>
       ) : null}
-      {marketResearch && (marketResearch.competitors?.length > 0 || marketResearch.gaps?.length > 0 || marketResearch.niches?.length > 0) ? (
+      {marketResearch && (marketResearch.competitors?.length > 0 || marketResearch.gaps?.length > 0 || marketResearch.niches?.length > 0 || marketResearch.tools?.length || marketResearch.mvp_route) ? (
         <MarketResearchSection research={marketResearch} t={t} />
       ) : null}
       {connectedThoughts && connectedThoughts.length > 0 ? (
@@ -731,7 +765,41 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "rgba(255,183,77,0.7)",
     lineHeight: 16,
-    fontStyle: "italic",
+    fontStyle: "italic" as const,
+  },
+  marketItemUrl: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: "rgba(206,147,216,0.6)",
+    lineHeight: 16,
+  },
+  mvpStepRow: {
+    flexDirection: "row" as const,
+    alignItems: "flex-start" as const,
+    gap: 8,
+    marginTop: 4,
+  },
+  mvpStepNum: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#FF8A65",
+    width: 16,
+    textAlign: "center" as const,
+    lineHeight: 18,
+  },
+  mvpTimeline: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 4,
+    marginTop: 8,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,138,101,0.12)",
+  },
+  mvpTimelineText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 11,
+    color: "#FF8A65",
   },
   typingWrap: {
     flexDirection: "row",

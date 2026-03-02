@@ -18,10 +18,24 @@ export interface MarketNiche {
   potential: string;
 }
 
+export interface MarketTool {
+  name: string;
+  what_it_does: string;
+  url: string;
+}
+
+export interface MvpRoute {
+  approach: string;
+  steps: string[];
+  timeline: string;
+}
+
 export interface MarketResearch {
   competitors: MarketCompetitor[];
   gaps: MarketGap[];
   niches: MarketNiche[];
+  tools?: MarketTool[];
+  mvp_route?: MvpRoute | null;
 }
 
 export interface ChatResponse {

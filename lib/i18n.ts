@@ -115,6 +115,8 @@ export const translations: Record<string, Record<string, string>> = {
     market_gaps: "Existing Gaps",
     market_niches: "Niches to Explore",
     market_weakness: "Weakness",
+    market_tools: "Tools That Can Help You",
+    market_mvp: "Fastest MVP Route",
   },
   pt: {
     tagline: "Pense melhor. Decida mais rapido.",
@@ -232,6 +234,8 @@ export const translations: Record<string, Record<string, string>> = {
     market_gaps: "Lacunas no Mercado",
     market_niches: "Nichos pra Explorar",
     market_weakness: "Ponto fraco",
+    market_tools: "Ferramentas pra te ajudar",
+    market_mvp: "Caminho mais rapido pro MVP",
   },
   da: {
     tagline: "Taenk skarpt. Beslut hurtigt.",
@@ -349,6 +353,8 @@ export const translations: Record<string, Record<string, string>> = {
     market_gaps: "Huller i markedet",
     market_niches: "Nicher vaerd at udforske",
     market_weakness: "Svaghed",
+    market_tools: "Vaerktojer der kan hjaelpe dig",
+    market_mvp: "Hurtigste vej til MVP",
   },
 };
 
