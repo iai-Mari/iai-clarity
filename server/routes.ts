@@ -10,6 +10,11 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
+const openaiDirect = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: "https://api.openai.com/v1",
+});
+
 const SYSTEM_PROMPT = `You are iAI Clarity. You are not a coach. You are not a motivator.
 You are a thinking partner that sharpens, not soothes.
 Your job: identify contradictions, extract real decisions, surface hidden assumptions, and ask exactly one powerful follow-up question.
@@ -46,7 +51,7 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
 
 async function generateEmbedding(text: string): Promise<number[] | null> {
   try {
-    const res = await openai.embeddings.create({
+    const res = await openaiDirect.embeddings.create({
       model: "text-embedding-3-small",
       input: text,
     });
