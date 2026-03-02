@@ -38,6 +38,28 @@ export interface MarketResearch {
   mvp_route?: MvpRoute | null;
 }
 
+export interface MvpBlueprintTool {
+  name: string;
+  purpose: string;
+  cost: string;
+  url: string;
+}
+
+export interface MvpBlueprintStep {
+  title: string;
+  description: string;
+}
+
+export interface MvpBlueprint {
+  idea_summary: string;
+  refine_prompt: string;
+  build_steps: MvpBlueprintStep[];
+  tools_needed: MvpBlueprintTool[];
+  requirements: string[];
+  timeline: string;
+  estimated_cost: string;
+}
+
 export interface ChatResponse {
   topic: string;
   summary: string;
@@ -47,6 +69,7 @@ export interface ChatResponse {
   response_text: string;
   connected_thoughts: string[];
   market_research?: MarketResearch | null;
+  mvp_blueprint?: MvpBlueprint | null;
 }
 
 export interface RecapSession {

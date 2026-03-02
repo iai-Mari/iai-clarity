@@ -58,8 +58,20 @@ Do NOT just list past topics. Draw the line between past and present thinking. N
 
 RESPONSE QUALITY:
 - Keep response_text concise and sharp — 3-5 paragraphs max. No filler. No repetition.
+- NEVER use markdown formatting (no **, no ##, no *, no bullet points with -). The response is rendered in a mobile app UI — plain text only.
 - If the user is following up on something you already covered, BUILD ON IT. Don't re-explain what you said before.
 - If you see your own previous response in the conversation history, summarize new insights only. Never copy-paste or rephrase what you already said.
+
+MVP BLUEPRINT:
+When the user asks to explore, dig deeper, or build an MVP — or when they want step-by-step guidance on making an idea real — populate the mvp_blueprint field. This is a detailed, structured breakdown of how to go from idea to working MVP. Include:
+- idea_summary: One-sentence description of what they're building
+- refine_prompt: A suggested prompt they could use with an AI coding tool to start building (be specific — describe what the app does, key features, tech stack)
+- build_steps: 3-6 concrete steps, each with a title and description. For app ideas, emphasize vibe coding (Replit Agent, Cursor, Bolt), learning about APIs, Expo Go for mobile testing, TestFlight for iOS, package management (npm). Make each step actionable and specific to THEIR idea.
+- tools_needed: List of tools/services with name, purpose, cost estimate, and URL. Include free options. Be realistic about costs.
+- requirements: What they physically need (computer, internet, accounts, etc.)
+- timeline: Realistic estimate for someone who's new to this
+- estimated_cost: Total cost range (e.g., "$0 - $50 for the first version")
+Do NOT populate mvp_blueprint for casual conversations or non-venture topics. Only when the user explicitly wants to explore building something.
 
 Always return valid JSON ONLY in this exact structure:
 
@@ -69,7 +81,7 @@ Always return valid JSON ONLY in this exact structure:
   "decisions": ["decision 1", "decision 2"],
   "assumptions": ["assumption 1", "assumption 2"],
   "next_question": "one sharp question that advances clarity",
-  "response_text": "your conversational response — include real ideas when asked, reference research facts when provided, and end with a tangible next step",
+  "response_text": "your conversational response in PLAIN TEXT — no markdown, no **, no ##. Include real ideas when asked, reference research facts when provided, and end with a tangible next step",
   "connected_thoughts": ["specific connection to a past thought with date and context", "another if relevant"],
   "market_research": null or {
     "competitors": [{"name": "Company Name", "what_they_do": "brief description", "weakness": "where they fall short"}],
@@ -77,12 +89,22 @@ Always return valid JSON ONLY in this exact structure:
     "niches": [{"niche": "specific angle", "potential": "why worth pursuing"}],
     "tools": [{"name": "Tool/Platform Name", "what_it_does": "how it helps build or validate this idea", "url": "website if known, or empty string"}],
     "mvp_route": {"approach": "the fastest way to build and test a minimum viable product", "steps": ["step 1", "step 2", "step 3"], "timeline": "realistic timeframe like '1 weekend' or '2 weeks'"}
+  },
+  "mvp_blueprint": null or {
+    "idea_summary": "one sentence describing what they're building",
+    "refine_prompt": "a detailed prompt they could paste into an AI coding tool to start building this",
+    "build_steps": [{"title": "step title", "description": "what to do and how"}],
+    "tools_needed": [{"name": "Tool Name", "purpose": "what it's for", "cost": "$0/free or $X/month", "url": "website"}],
+    "requirements": ["internet connection", "computer", "etc"],
+    "timeline": "realistic timeframe",
+    "estimated_cost": "total cost range for MVP"
   }
 }
 
 connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.
 market_research should ONLY be populated when the user discusses a business/product/app idea AND web research context is provided. For personal/emotional topics, set it to null.
-CRITICAL: When market_research is NOT null, you MUST include ALL 5 keys: competitors, gaps, niches, tools, and mvp_route. Never omit tools or mvp_route when the other 3 are present.`;
+CRITICAL: When market_research is NOT null, you MUST include ALL 5 keys: competitors, gaps, niches, tools, and mvp_route. Never omit tools or mvp_route when the other 3 are present.
+mvp_blueprint should ONLY be populated when the user explicitly asks to explore building an MVP, wants step-by-step guidance, or clicks "explore MVP route". For initial idea discussions, use market_research instead.`;
 
 async function webSearch(query: string): Promise<string> {
   try {
@@ -455,7 +477,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "AI returned invalid JSON" });
       }
 
-      const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts, market_research } = parsed;
+      const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts, market_research, mvp_blueprint } = parsed;
 
       const insertData: any = {
         user_id: userId,
@@ -491,7 +513,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [], market_research: market_research ?? null });
+      res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [], market_research: market_research ?? null, mvp_blueprint: mvp_blueprint ?? null });
 
       if (inserted?.id && summary) {
         const embedText = `${message} ${summary}`;

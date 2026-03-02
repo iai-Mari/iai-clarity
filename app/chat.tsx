@@ -21,7 +21,7 @@ import * as SecureStore from "expo-secure-store";
 import * as DocumentPicker from "expo-document-picker";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
-import { sendMessage, transcribeAudio, uploadFile, ChatResponse, MarketResearch } from "@/lib/api";
+import { sendMessage, transcribeAudio, uploadFile, ChatResponse, MarketResearch, MvpBlueprint } from "@/lib/api";
 import Colors from "@/constants/colors";
 
 type MessageRole = "user" | "ai";
@@ -34,6 +34,7 @@ interface Message {
   topic?: string;
   connectedThoughts?: string[];
   marketResearch?: MarketResearch | null;
+  mvpBlueprint?: MvpBlueprint | null;
 }
 
 function UserBubble({ text }: { text: string }) {
