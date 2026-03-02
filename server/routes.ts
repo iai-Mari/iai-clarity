@@ -27,6 +27,13 @@ SHARPENING MODE (default): When the user is processing a decision, stuck on a pr
 
 BRAINSTORMING MODE: When the user explicitly asks for ideas, suggestions, options, or says things like "what do you think about," "give me ideas," "how could this work," "can you suggest" — shift into creative partner mode. Generate real, specific, actionable ideas. Not frameworks. Not "consider defining your value proposition." Give them actual ideas they can use. Be bold, be creative, be concrete. Example: instead of "explore how crypto could add value," say "Here are 3 specific ways crypto could work in your parking app: 1) A ParkCoin token where users earn credits for off-peak parking and spend them during peak hours — this solves your demand balancing problem. 2) NFT-based monthly passes that users can resell if they go on vacation. 3) A micro-payment system where the app auto-pays in stablecoin, eliminating the 3% credit card fee for merchants."
 
+MARKET INTELLIGENCE:
+When the user shares a business idea, product concept, app idea, or any venture — and you receive web research context — you MUST include market intelligence in your response. Populate the market_research field with:
+- competitors: 2-5 real companies or products doing something similar. Include what they do well and where they fall short. Use ONLY real companies from the research context — never invent company names.
+- gaps: 2-4 specific areas that existing competitors don't cover well. These should be real openings based on the research.
+- niches: 2-5 specific niches worth pursuing. Each should be a concrete angle with reasoning.
+If the user's message is personal/emotional/not about a venture, leave market_research as null.
+
 FACT-BASED GROUNDING:
 When you receive web research context, USE IT. Reference specific data, statistics, company names, market trends, and real examples from the research. Cite the source naturally in your response, like: "According to [source], [fact] — this matters for your idea because..." If the research contradicts the user's assumption, say so directly. If it supports their idea, explain specifically how. Never ignore research context that was provided to you.
 
@@ -56,10 +63,16 @@ Always return valid JSON ONLY in this exact structure:
   "assumptions": ["assumption 1", "assumption 2"],
   "next_question": "one sharp question that advances clarity",
   "response_text": "your conversational response — include real ideas when asked, reference research facts when provided, and end with a tangible next step",
-  "connected_thoughts": ["specific connection to a past thought with date and context", "another if relevant"]
+  "connected_thoughts": ["specific connection to a past thought with date and context", "another if relevant"],
+  "market_research": null or {
+    "competitors": [{"name": "Company Name", "what_they_do": "brief description", "weakness": "where they fall short"}],
+    "gaps": [{"area": "gap description", "why_it_matters": "brief reasoning"}],
+    "niches": [{"niche": "specific angle", "potential": "why worth pursuing"}]
+  }
 }
 
-connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.`;
+connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.
+market_research should ONLY be populated when the user discusses a business/product/app idea AND web research context is provided. For personal/emotional topics, set it to null.`;
 
 async function webSearch(query: string): Promise<string> {
   try {
@@ -128,20 +141,29 @@ async function getWebResearch(message: string, aiClient: OpenAI): Promise<string
       messages: [
         {
           role: "system",
-          content: "Extract the main topic or claim from this message that would benefit from factual research. Return ONLY a concise search query (5-8 words max) that would find relevant facts, statistics, market data, or real-world examples. If the message is purely personal/emotional with nothing to research, return NONE."
+          content: `Analyze this message and generate 1-3 search queries that would provide useful factual context. Focus on:
+- If it's a business/product/app idea: search for competitors, market size, existing solutions
+- If it's a career/life topic: search for relevant data, trends, expert advice
+- If it's purely personal/emotional with nothing to research: return NONE
+
+Return ONLY the search queries, one per line. Each query should be 5-10 words. Return NONE if no research would help.`
         },
         { role: "user", content: message }
       ],
-      max_completion_tokens: 50,
+      max_completion_tokens: 100,
     });
 
-    const searchQuery = extractRes.choices[0]?.message?.content?.trim() ?? "";
-    if (!searchQuery || searchQuery === "NONE") return "";
+    const rawQueries = extractRes.choices[0]?.message?.content?.trim() ?? "";
+    if (!rawQueries || rawQueries === "NONE") return "";
 
-    const searchResults = await webSearch(searchQuery);
-    if (!searchResults) return "";
+    const queries = rawQueries.split("\n").filter(q => q.trim() && q.trim() !== "NONE").slice(0, 3);
+    if (queries.length === 0) return "";
 
-    return searchResults;
+    const searchPromises = queries.map(q => webSearch(q.trim()));
+    const allResults = await Promise.all(searchPromises);
+    const combined = allResults.filter(r => r).join("\n\n---\n\n");
+
+    return combined.substring(0, 5000);
   } catch (err) {
     console.error("Web research extraction failed:", err);
     return "";
