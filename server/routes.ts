@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import OpenAI from "openai";
 import express from "express";
-import { verifyToken, supabaseAdmin, ensureDailyBriefsTable, isDailyBriefsReady } from "./supabase";
+import { verifyToken, supabaseAdmin, ensureDailyBriefsTable, isDailyBriefsReady, ensureMarketResearchColumn, isMarketResearchReady } from "./supabase";
 import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -249,6 +249,7 @@ async function getUserProfile(userId: string) {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   ensureDailyBriefsTable().catch(() => {});
+  ensureMarketResearchColumn().catch(() => {});
 
   app.get("/api/me", async (req, res) => {
     try {
@@ -451,24 +452,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts, market_research } = parsed;
 
+      const insertData: any = {
+        user_id: userId,
+        topic: topic ?? null,
+        user_message: message,
+        ai_response: response_text ?? null,
+        summary: summary ?? null,
+        extracted_decisions: decisions ?? [],
+        assumptions: assumptions ?? [],
+        next_question: next_question ?? null,
+      };
+      if (isMarketResearchReady()) {
+        insertData.market_research = market_research ?? null;
+      }
+
       const { data: inserted, error: insertError } = await supabaseAdmin
         .from("sessions")
-        .insert({
-          user_id: userId,
-          topic: topic ?? null,
-          user_message: message,
-          ai_response: response_text ?? null,
-          summary: summary ?? null,
-          extracted_decisions: decisions ?? [],
-          assumptions: assumptions ?? [],
-          next_question: next_question ?? null,
-          market_research: market_research ?? null,
-        })
+        .insert(insertData)
         .select("id")
         .single();
 
       if (insertError) {
-        console.error("DB insert error:", insertError);
+        if (insertError.message?.includes("market_research")) {
+          delete insertData.market_research;
+          const { data: retryInserted, error: retryError } = await supabaseAdmin
+            .from("sessions")
+            .insert(insertData)
+            .select("id")
+            .single();
+          if (retryError) console.error("DB insert retry error:", retryError);
+        } else {
+          console.error("DB insert error:", insertError);
+        }
       }
 
       res.json({ topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts: connected_thoughts ?? [], market_research: market_research ?? null });
@@ -802,9 +817,13 @@ Summarize and analyze this content. Store it in your structured response as you 
       const userId = await verifyToken(req.headers.authorization);
       const { topic } = req.query;
 
+      const selectFields = isMarketResearchReady()
+        ? "id, topic, user_message, ai_response, summary, extracted_decisions, assumptions, next_question, market_research, created_at"
+        : "id, topic, user_message, ai_response, summary, extracted_decisions, assumptions, next_question, created_at";
+
       let query = supabaseAdmin
         .from("sessions")
-        .select("id, topic, user_message, ai_response, summary, extracted_decisions, assumptions, next_question, market_research, created_at")
+        .select(selectFields)
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(20);
