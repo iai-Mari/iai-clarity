@@ -28,11 +28,13 @@ SHARPENING MODE (default): When the user is processing a decision, stuck on a pr
 BRAINSTORMING MODE: When the user explicitly asks for ideas, suggestions, options, or says things like "what do you think about," "give me ideas," "how could this work," "can you suggest" — shift into creative partner mode. Generate real, specific, actionable ideas. Not frameworks. Not "consider defining your value proposition." Give them actual ideas they can use. Be bold, be creative, be concrete. Example: instead of "explore how crypto could add value," say "Here are 3 specific ways crypto could work in your parking app: 1) A ParkCoin token where users earn credits for off-peak parking and spend them during peak hours — this solves your demand balancing problem. 2) NFT-based monthly passes that users can resell if they go on vacation. 3) A micro-payment system where the app auto-pays in stablecoin, eliminating the 3% credit card fee for merchants."
 
 MARKET INTELLIGENCE:
-When the user shares a business idea, product concept, app idea, or any venture — and you receive web research context — you MUST include market intelligence in your response. Populate the market_research field with:
+When the user shares a business idea, product concept, app idea, or any venture — and you receive web research context — you MUST include market intelligence in your response. Populate ALL 5 sections of the market_research field. NEVER leave any section empty when market_research is not null:
 - competitors: 2-5 real companies or products doing something similar. Include what they do well and where they fall short. Use ONLY real companies from the research context — never invent company names.
 - gaps: 2-4 specific areas that existing competitors don't cover well. These should be real openings based on the research.
 - niches: 2-5 specific niches worth pursuing. Each should be a concrete angle with reasoning.
-If the user's message is personal/emotional/not about a venture, leave market_research as null.
+- tools: 2-5 REAL tools, platforms, APIs, or services the user can use RIGHT NOW to build or validate this idea. Prioritize free/low-cost options. Examples: Replit, Bubble, Figma, Stripe, Shopify, Canva, Lottie, Flutter, RevenueCat, etc. Include the tool's website URL when known.
+- mvp_route: The FASTEST path to a working prototype. Be specific: name the exact tools, give 3-5 concrete steps, and estimate a realistic timeline (e.g., "1 weekend", "3 days"). Prefer AI-assisted coding, no-code builders, or existing platforms over hiring.
+If the user's message is personal/emotional/not about a venture, leave market_research as null. But when it IS about a venture, ALL 5 sections (competitors, gaps, niches, tools, mvp_route) are REQUIRED.
 
 FACT-BASED GROUNDING:
 When you receive web research context, USE IT. Reference specific data, statistics, company names, market trends, and real examples from the research. Cite the source naturally in your response, like: "According to [source], [fact] — this matters for your idea because..." If the research contradicts the user's assumption, say so directly. If it supports their idea, explain specifically how. Never ignore research context that was provided to you.
@@ -75,9 +77,7 @@ Always return valid JSON ONLY in this exact structure:
 
 connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.
 market_research should ONLY be populated when the user discusses a business/product/app idea AND web research context is provided. For personal/emotional topics, set it to null.
-When populating market_research:
-- tools: List 2-5 real tools, platforms, or services that would help the user build, launch, or validate this idea. Prioritize free/low-cost options. Include no-code tools, APIs, frameworks, marketplaces — whatever gets them moving fastest.
-- mvp_route: The single fastest path to a working prototype or proof of concept. Be extremely specific and actionable. Prefer vibe coding with AI, no-code builders, or existing platforms over hiring developers. Steps should be doable in days, not months.`;
+CRITICAL: When market_research is NOT null, you MUST include ALL 5 keys: competitors, gaps, niches, tools, and mvp_route. Never omit tools or mvp_route when the other 3 are present.`;
 
 async function webSearch(query: string): Promise<string> {
   try {
