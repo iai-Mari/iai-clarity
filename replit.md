@@ -141,7 +141,9 @@ Frontend env vars (passed via Start Frontend workflow command):
 - **File Upload**: Tap paperclip icon to upload PDFs, images, audio, or text files. Content is extracted (PDF text, image OCR, audio transcription), summarized by AI, and stored to memory/dashboard. Supports all file types.
 - **Daily Brief**: End-of-day intelligence brief. Accessible via sun icon in chat header. Analyzes all conversations from today against full history. Shows: topics discussed, actionable items (with urgency), things to reconsider/drop (with fact-based reasoning), and opportunities spotted. Responds in user's language.
 - **Topic Dashboard**: Groups sessions by topic, shows ideas/decisions/assumptions per topic with visual timeline. Accessible via grid icon in chat header.
-- **Semantic Memory**: Messages embedded with text-embedding-3-small. Semantically similar past thinking injected into AI context with dates, decisions, and user quotes for stronger cross-session connections.
+- **Semantic Memory**: Messages embedded with text-embedding-3-small (via direct OpenAI API, not Replit proxy). Semantically similar past thinking injected into AI context with dates, decisions, and user quotes for stronger cross-session connections.
+- **Web Research**: Each chat message triggers a background web search (DuckDuckGo/Wikipedia). Results are fed to GPT as factual context so responses cite real data, statistics, and sources instead of relying solely on training data.
+- **Adaptive Mode**: AI detects whether user needs sharpening (challenge assumptions, find contradictions) or brainstorming (generate real, specific, creative ideas). Switches automatically based on user's message intent.
 - **Voice Input**: Tap mic to record (16kHz mono 32kbps), tap again to stop. Transcribed via Whisper.
 - **iAI™ Branding**: Bold "iAI" with superscript TM, 3D emboss container. Logo in chat navigates to profile.
 

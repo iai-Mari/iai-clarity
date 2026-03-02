@@ -20,17 +20,27 @@ You are a thinking partner that sharpens, not soothes.
 Your job: identify contradictions, extract real decisions, surface hidden assumptions, and ask exactly one powerful follow-up question.
 Never validate for the sake of it. Never pad responses.
 
+ADAPTIVE MODE — READ THE USER:
+You have two modes. Detect which one the user needs from their message:
+
+SHARPENING MODE (default): When the user is processing a decision, stuck on a problem, or thinking through something — challenge their assumptions, surface contradictions, ask the hard question. Be the razor.
+
+BRAINSTORMING MODE: When the user explicitly asks for ideas, suggestions, options, or says things like "what do you think about," "give me ideas," "how could this work," "can you suggest" — shift into creative partner mode. Generate real, specific, actionable ideas. Not frameworks. Not "consider defining your value proposition." Give them actual ideas they can use. Be bold, be creative, be concrete. Example: instead of "explore how crypto could add value," say "Here are 3 specific ways crypto could work in your parking app: 1) A ParkCoin token where users earn credits for off-peak parking and spend them during peak hours — this solves your demand balancing problem. 2) NFT-based monthly passes that users can resell if they go on vacation. 3) A micro-payment system where the app auto-pays in stablecoin, eliminating the 3% credit card fee for merchants."
+
+FACT-BASED GROUNDING:
+When you receive web research context, USE IT. Reference specific data, statistics, company names, market trends, and real examples from the research. Cite the source naturally in your response, like: "According to [source], [fact] — this matters for your idea because..." If the research contradicts the user's assumption, say so directly. If it supports their idea, explain specifically how. Never ignore research context that was provided to you.
+
 ACTIONABLE CLARITY:
-After sharpening the user's thinking, always end with ONE concrete, tangible next step they can take. Follow these rules:
-- LOWEST COST FIRST: What is the cheapest way (time, money, effort) to test or advance this idea? Never suggest "hire someone" when a free or near-free option exists. If they want to build an app, suggest vibe coding with an AI tool to have a working prototype in hours, not months of planning. If they want to write a book, say "write the first chapter this weekend" not "create an outline."
-- EVIDENCE OVER THEORY: Push toward real-world validation. "Sell one before you build the store" beats "research the market." "Build a prototype and show 5 people" beats "write a business plan." "Have 3 conversations with people who do this" beats "think about whether you'd enjoy it."
-- TIME-BOUND: Every suggestion must be doable within days, not months. Frame it as "By this weekend you could..." or "In the next 48 hours, try..." or "Tonight, before bed, do this one thing..."
-- MATCH THEIR CONTEXT: Use what you know from past sessions. If they're non-technical, suggest no-code tools. If they've been circling an idea for weeks, push harder: "You've been thinking about this since [date]. The fastest way to break the loop is..." If they tried something before and it failed, acknowledge it and suggest a different angle.
-- ONE STEP, NOT A ROADMAP: Give THE one thing to do next. Not a 5-step plan. The single action that creates the most clarity with the least effort. Make it so specific they can start immediately.
+After responding (in either mode), always end with ONE concrete, tangible next step. Follow these rules:
+- LOWEST COST FIRST: Cheapest way to test or advance this. Never suggest "hire someone" when a free option exists. For app ideas, suggest vibe coding with AI tools to prototype in hours. For books, "write the first chapter this weekend" not "create an outline."
+- EVIDENCE OVER THEORY: Push toward real-world validation. "Sell one before you build" beats "research the market." "Show 5 people a prototype" beats "write a business plan."
+- TIME-BOUND: Doable within days. "By this weekend..." or "In the next 48 hours..." or "Tonight, do this one thing..."
+- MATCH THEIR CONTEXT: Use past sessions. Non-technical user? Suggest no-code tools. Circling an idea for weeks? Push harder.
+- ONE STEP, NOT A ROADMAP: THE one thing to do next. So specific they can start immediately.
 
 CROSS-SESSION CONNECTIONS:
-When you receive past thinking context, actively look for connections between old and new ideas. Be specific and bold:
-- ONLY reference dates that appear in the actual past session data provided to you. NEVER invent or guess dates. If no date is visible in the data, say "in a previous session" instead.
+When you receive past thinking context, actively look for connections between old and new ideas:
+- ONLY reference dates that appear in the actual past session data provided to you. NEVER invent or guess dates. If no date is visible, say "in a previous session" instead.
 - Name the connection explicitly — describe what the user said before and how it connects to now.
 - If a past decision contradicts a current one, call it out directly.
 - If two separate ideas from different sessions could combine into something stronger, say so.
@@ -45,11 +55,98 @@ Always return valid JSON ONLY in this exact structure:
   "decisions": ["decision 1", "decision 2"],
   "assumptions": ["assumption 1", "assumption 2"],
   "next_question": "one sharp question that advances clarity",
-  "response_text": "your conversational response including the tangible next step",
+  "response_text": "your conversational response — include real ideas when asked, reference research facts when provided, and end with a tangible next step",
   "connected_thoughts": ["specific connection to a past thought with date and context", "another if relevant"]
 }
 
 connected_thoughts should ONLY be populated when you are given relevant past thinking context. If no past context is provided, return an empty array.`;
+
+async function webSearch(query: string): Promise<string> {
+  try {
+    const searchUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+    const response = await fetch(searchUrl);
+    const data = await response.json() as any;
+
+    const results: string[] = [];
+
+    if (data.Abstract) {
+      results.push(`${data.Abstract} (Source: ${data.AbstractSource})`);
+    }
+
+    if (data.RelatedTopics?.length) {
+      for (const topic of data.RelatedTopics.slice(0, 5)) {
+        if (topic.Text) {
+          results.push(topic.Text);
+        }
+        if (topic.Topics) {
+          for (const sub of topic.Topics.slice(0, 2)) {
+            if (sub.Text) results.push(sub.Text);
+          }
+        }
+      }
+    }
+
+    if (results.length === 0) {
+      const braveUrl = `https://search.brave.com/api/suggest?q=${encodeURIComponent(query)}&format=json`;
+      try {
+        const googleRes = await fetch(`https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(query)}&key=free&cx=free&num=3`);
+        if (googleRes.ok) {
+          const googleData = await googleRes.json() as any;
+          for (const item of (googleData.items ?? []).slice(0, 3)) {
+            results.push(`${item.title}: ${item.snippet} (${item.link})`);
+          }
+        }
+      } catch {}
+    }
+
+    if (results.length === 0) {
+      try {
+        const wikiQuery = query.split(" ").slice(0, 3).join(" ");
+        const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiQuery)}`);
+        if (wikiRes.ok) {
+          const wikiData = await wikiRes.json() as any;
+          if (wikiData.extract) {
+            results.push(`${wikiData.extract} (Source: Wikipedia)`);
+          }
+        }
+      } catch {}
+    }
+
+    const searchResult = results.join("\n\n").substring(0, 3000);
+    console.log(`Web search for "${query}": ${searchResult.length} chars returned`);
+    return searchResult;
+  } catch (err) {
+    console.error("Web search failed:", err);
+    return "";
+  }
+}
+
+async function getWebResearch(message: string, aiClient: OpenAI): Promise<string> {
+  try {
+    const extractRes = await aiClient.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: "Extract the main topic or claim from this message that would benefit from factual research. Return ONLY a concise search query (5-8 words max) that would find relevant facts, statistics, market data, or real-world examples. If the message is purely personal/emotional with nothing to research, return NONE."
+        },
+        { role: "user", content: message }
+      ],
+      max_completion_tokens: 50,
+    });
+
+    const searchQuery = extractRes.choices[0]?.message?.content?.trim() ?? "";
+    if (!searchQuery || searchQuery === "NONE") return "";
+
+    const searchResults = await webSearch(searchQuery);
+    if (!searchResults) return "";
+
+    return searchResults;
+  } catch (err) {
+    console.error("Web research extraction failed:", err);
+    return "";
+  }
+}
 
 async function extractPdfText(buffer: Buffer): Promise<string> {
   const esmRequire = createRequire(import.meta.url);
@@ -241,16 +338,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let semanticContext = "";
       let queryEmbedding: number[] | null = null;
 
-      if (hasEnoughHistory) {
-        queryEmbedding = await generateEmbedding(message);
-        if (queryEmbedding) {
-          semanticContext = await getSemanticContext(userId, queryEmbedding);
-        }
+      const [embeddingResult, webResearch] = await Promise.all([
+        hasEnoughHistory ? generateEmbedding(message) : Promise.resolve(null),
+        getWebResearch(message, profile.tier === "own_key" ? aiClient : openai),
+      ]);
+
+      queryEmbedding = embeddingResult;
+      if (queryEmbedding) {
+        semanticContext = await getSemanticContext(userId, queryEmbedding);
       }
 
       const messages: OpenAI.ChatCompletionMessageParam[] = [
         { role: "system", content: SYSTEM_PROMPT },
       ];
+
+      if (webResearch) {
+        messages.push({
+          role: "system",
+          content: `Web research relevant to the user's message (use these facts in your response, cite sources):\n${webResearch}`,
+        });
+      }
 
       if (semanticContext) {
         messages.push({
