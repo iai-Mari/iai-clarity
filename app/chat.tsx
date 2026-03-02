@@ -544,7 +544,7 @@ export default function ChatScreen() {
                 opacity: pressed ? 0.7 : 1,
               },
             ]}
-            onPress={handleSend}
+            onPress={() => handleSend()}
             disabled={!input.trim() || sending}
           >
             <Feather
