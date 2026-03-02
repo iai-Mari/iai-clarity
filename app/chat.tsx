@@ -24,6 +24,15 @@ import { useLocale } from "@/lib/locale-context";
 import { sendMessage, transcribeAudio, uploadFile, ChatResponse, MarketResearch, MvpBlueprint } from "@/lib/api";
 import Colors from "@/constants/colors";
 
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*\*(.+?)\*\*\*/g, "$1")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/`(.+?)`/g, "$1")
+    .trim();
+}
+
 type MessageRole = "user" | "ai";
 
 interface Message {
@@ -136,7 +145,120 @@ function MarketResearchSection({ research, t, onExploreMvp }: { research: Market
   );
 }
 
-function AIBubble({ text, question, topic, connectedThoughts, connectedLabel, marketResearch, t, onExploreMvp }: { text: string; question?: string; topic?: string; connectedThoughts?: string[]; connectedLabel: string; marketResearch?: MarketResearch | null; t: (k: string) => string; onExploreMvp?: () => void }) {
+function MvpBlueprintSection({ blueprint, t }: { blueprint: MvpBlueprint; t: (k: string) => string }) {
+  return (
+    <View style={styles.blueprintWrap}>
+      <View style={styles.blueprintHeader}>
+        <Feather name="map" size={13} color="#4FC3F7" />
+        <Text style={styles.blueprintHeaderText}>{t("mvp_blueprint_title")}</Text>
+      </View>
+
+      {blueprint.idea_summary ? (
+        <View style={styles.blueprintCard}>
+          <View style={styles.blueprintCardHeader}>
+            <Feather name="target" size={12} color="#81C784" />
+            <Text style={styles.blueprintCardTitle}>{t("bp_idea")}</Text>
+          </View>
+          <Text style={styles.blueprintCardBody}>{blueprint.idea_summary}</Text>
+        </View>
+      ) : null}
+
+      {blueprint.refine_prompt ? (
+        <View style={styles.blueprintCard}>
+          <View style={styles.blueprintCardHeader}>
+            <Feather name="terminal" size={12} color="#CE93D8" />
+            <Text style={[styles.blueprintCardTitle, { color: "#CE93D8" }]}>{t("bp_prompt")}</Text>
+          </View>
+          <View style={styles.promptBox}>
+            <Text style={styles.promptText}>{blueprint.refine_prompt}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      {blueprint.build_steps?.length > 0 ? (
+        <View style={styles.blueprintCard}>
+          <View style={styles.blueprintCardHeader}>
+            <Feather name="list" size={12} color="#FF8A65" />
+            <Text style={[styles.blueprintCardTitle, { color: "#FF8A65" }]}>{t("bp_steps")}</Text>
+          </View>
+          {blueprint.build_steps.map((step, i) => (
+            <View key={i} style={styles.bpStep}>
+              <View style={styles.bpStepNumCircle}>
+                <Text style={styles.bpStepNumText}>{i + 1}</Text>
+              </View>
+              <View style={styles.bpStepContent}>
+                <Text style={styles.bpStepTitle}>{step.title}</Text>
+                <Text style={styles.bpStepDesc}>{step.description}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {blueprint.tools_needed?.length > 0 ? (
+        <View style={styles.blueprintCard}>
+          <View style={styles.blueprintCardHeader}>
+            <Feather name="tool" size={12} color="#64B5F6" />
+            <Text style={[styles.blueprintCardTitle, { color: "#64B5F6" }]}>{t("bp_tools")}</Text>
+          </View>
+          {blueprint.tools_needed.map((tool, i) => (
+            <View key={i} style={styles.bpToolRow}>
+              <View style={styles.bpToolInfo}>
+                <Text style={styles.bpToolName}>{tool.name}</Text>
+                <Text style={styles.bpToolPurpose}>{tool.purpose}</Text>
+                {tool.url ? <Text style={styles.bpToolUrl}>{tool.url}</Text> : null}
+              </View>
+              <View style={styles.bpToolCostBadge}>
+                <Text style={styles.bpToolCostText}>{tool.cost}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {blueprint.requirements?.length > 0 ? (
+        <View style={styles.blueprintCard}>
+          <View style={styles.blueprintCardHeader}>
+            <Feather name="check-circle" size={12} color="#FFB74D" />
+            <Text style={[styles.blueprintCardTitle, { color: "#FFB74D" }]}>{t("bp_requirements")}</Text>
+          </View>
+          {blueprint.requirements.map((req, i) => (
+            <View key={i} style={styles.bpReqRow}>
+              <Feather name="check" size={11} color="#FFB74D" />
+              <Text style={styles.bpReqText}>{req}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {(blueprint.timeline || blueprint.estimated_cost) ? (
+        <View style={styles.blueprintFooter}>
+          {blueprint.timeline ? (
+            <View style={styles.bpFooterItem}>
+              <Feather name="clock" size={13} color="#4FC3F7" />
+              <View>
+                <Text style={styles.bpFooterLabel}>{t("bp_timeline")}</Text>
+                <Text style={styles.bpFooterValue}>{blueprint.timeline}</Text>
+              </View>
+            </View>
+          ) : null}
+          {blueprint.timeline && blueprint.estimated_cost ? <View style={styles.bpFooterDivider} /> : null}
+          {blueprint.estimated_cost ? (
+            <View style={styles.bpFooterItem}>
+              <Feather name="dollar-sign" size={13} color="#81C784" />
+              <View>
+                <Text style={styles.bpFooterLabel}>{t("bp_cost")}</Text>
+                <Text style={styles.bpFooterValue}>{blueprint.estimated_cost}</Text>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function AIBubble({ text, question, topic, connectedThoughts, connectedLabel, marketResearch, mvpBlueprint, t, onExploreMvp }: { text: string; question?: string; topic?: string; connectedThoughts?: string[]; connectedLabel: string; marketResearch?: MarketResearch | null; mvpBlueprint?: MvpBlueprint | null; t: (k: string) => string; onExploreMvp?: () => void }) {
   return (
     <View style={styles.aiBubbleWrap}>
       {topic ? (
@@ -144,12 +266,15 @@ function AIBubble({ text, question, topic, connectedThoughts, connectedLabel, ma
           <Text style={styles.topicText}>{topic}</Text>
         </View>
       ) : null}
-      <Text style={styles.aiBubbleText}>{text}</Text>
+      <Text style={styles.aiBubbleText}>{stripMarkdown(text)}</Text>
       {question ? (
         <View style={styles.questionBox}>
           <View style={styles.questionLine} />
-          <Text style={styles.questionText}>{question}</Text>
+          <Text style={styles.questionText}>{stripMarkdown(question)}</Text>
         </View>
+      ) : null}
+      {mvpBlueprint && mvpBlueprint.build_steps?.length > 0 ? (
+        <MvpBlueprintSection blueprint={mvpBlueprint} t={t} />
       ) : null}
       {marketResearch && (marketResearch.competitors?.length > 0 || marketResearch.gaps?.length > 0 || marketResearch.niches?.length > 0 || marketResearch.tools?.length || marketResearch.mvp_route) ? (
         <MarketResearchSection research={marketResearch} t={t} onExploreMvp={marketResearch.mvp_route ? onExploreMvp : undefined} />
@@ -325,6 +450,7 @@ export default function ChatScreen() {
         topic: res.topic,
         connectedThoughts: res.connected_thoughts ?? [],
         marketResearch: (res as any).market_research ?? null,
+        mvpBlueprint: (res as any).mvp_blueprint ?? null,
       };
       setMessages((prev) => [aiMsg, ...prev]);
     } catch (err: any) {
@@ -382,6 +508,7 @@ export default function ChatScreen() {
         topic: res.topic,
         connectedThoughts: res.connected_thoughts ?? [],
         marketResearch: res.market_research ?? null,
+        mvpBlueprint: res.mvp_blueprint ?? null,
       };
       setMessages((prev) => [aiMsg, ...prev]);
     } catch (err: any) {
@@ -412,7 +539,7 @@ export default function ChatScreen() {
 
   const renderItem = useCallback(({ item }: { item: Message }) => {
     if (item.role === "user") return <UserBubble text={item.text} />;
-    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} connectedLabel={connectedLabel} marketResearch={item.marketResearch} t={t} onExploreMvp={item.marketResearch?.mvp_route ? () => handleExploreMvp(item) : undefined} />;
+    return <AIBubble text={item.text} question={item.question} topic={item.topic} connectedThoughts={item.connectedThoughts} connectedLabel={connectedLabel} marketResearch={item.marketResearch} mvpBlueprint={item.mvpBlueprint} t={t} onExploreMvp={item.marketResearch?.mvp_route ? () => handleExploreMvp(item) : undefined} />;
   }, [connectedLabel, t, handleExploreMvp]);
 
   const ListHeader = sending ? <TypingIndicator label={t("thinking")} /> : null;
@@ -905,5 +1032,190 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
+  },
+  blueprintWrap: {
+    backgroundColor: "rgba(79,195,247,0.06)",
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(79,195,247,0.12)",
+    gap: 10,
+    alignSelf: "stretch",
+    marginTop: 8,
+  },
+  blueprintHeader: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 7,
+    marginBottom: 2,
+  },
+  blueprintHeaderText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    color: "#4FC3F7",
+    letterSpacing: 0.5,
+    textTransform: "uppercase" as const,
+  },
+  blueprintCard: {
+    backgroundColor: "rgba(255,255,255,0.03)",
+    borderRadius: 10,
+    padding: 12,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.05)",
+  },
+  blueprintCardHeader: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 6,
+  },
+  blueprintCardTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#81C784",
+    letterSpacing: 0.3,
+    textTransform: "uppercase" as const,
+  },
+  blueprintCardBody: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: Colors.TEXT_PRIMARY,
+    lineHeight: 20,
+  },
+  promptBox: {
+    backgroundColor: "rgba(206,147,216,0.08)",
+    borderRadius: 8,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "rgba(206,147,216,0.15)",
+  },
+  promptText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: "rgba(206,147,216,0.9)",
+    lineHeight: 18,
+  },
+  bpStep: {
+    flexDirection: "row" as const,
+    alignItems: "flex-start" as const,
+    gap: 10,
+  },
+  bpStepNumCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(255,138,101,0.15)",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    flexShrink: 0,
+    marginTop: 1,
+  },
+  bpStepNumText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#FF8A65",
+  },
+  bpStepContent: {
+    flex: 1,
+    gap: 2,
+  },
+  bpStepTitle: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: Colors.TEXT_PRIMARY,
+  },
+  bpStepDesc: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 18,
+  },
+  bpToolRow: {
+    flexDirection: "row" as const,
+    alignItems: "flex-start" as const,
+    justifyContent: "space-between" as const,
+    gap: 10,
+    backgroundColor: "rgba(100,181,246,0.04)",
+    borderRadius: 8,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "rgba(100,181,246,0.08)",
+  },
+  bpToolInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  bpToolName: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: Colors.TEXT_PRIMARY,
+  },
+  bpToolPurpose: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 17,
+  },
+  bpToolUrl: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: "rgba(79,195,247,0.6)",
+  },
+  bpToolCostBadge: {
+    backgroundColor: "rgba(129,199,132,0.12)",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    flexShrink: 0,
+  },
+  bpToolCostText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#81C784",
+  },
+  bpReqRow: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 8,
+  },
+  bpReqText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 18,
+    flex: 1,
+  },
+  blueprintFooter: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    backgroundColor: "rgba(79,195,247,0.06)",
+    borderRadius: 10,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(79,195,247,0.1)",
+  },
+  bpFooterItem: {
+    flex: 1,
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 8,
+  },
+  bpFooterLabel: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 10,
+    color: Colors.TEXT_MUTED,
+    textTransform: "uppercase" as const,
+    letterSpacing: 0.4,
+  },
+  bpFooterValue: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: Colors.TEXT_PRIMARY,
+  },
+  bpFooterDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    marginHorizontal: 8,
   },
 });
