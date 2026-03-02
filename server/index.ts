@@ -171,36 +171,64 @@ function configureExpoAndLanding(app: express.Application) {
   const landingPageTemplate = fs.readFileSync(templatePath, "utf-8");
   const appName = getAppName();
 
+  const webBuildPath = path.resolve(process.cwd(), "dist");
+  const hasWebBuild = fs.existsSync(path.join(webBuildPath, "index.html"));
+
   log("Serving static Expo files with dynamic manifest routing");
+  if (hasWebBuild) {
+    log("Web build detected — serving Expo web app for browser requests");
+  }
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith("/api")) {
       return next();
     }
 
-    if (req.path !== "/" && req.path !== "/manifest") {
-      return next();
-    }
-
     const platform = req.header("expo-platform");
     if (platform && (platform === "ios" || platform === "android")) {
-      return serveExpoManifest(platform, res);
+      if (req.path === "/" || req.path === "/manifest") {
+        return serveExpoManifest(platform, res);
+      }
     }
 
-    if (req.path === "/") {
-      return serveLandingPage({
-        req,
-        res,
-        landingPageTemplate,
-        appName,
-      });
+    if (req.path === "/manifest") {
+      return next();
     }
 
     next();
   });
 
+  if (hasWebBuild) {
+    app.use(express.static(webBuildPath, {
+      maxAge: "1d",
+      index: false,
+    }));
+  }
+
   app.use("/assets", express.static(path.resolve(process.cwd(), "assets")));
   app.use(express.static(path.resolve(process.cwd(), "static-build")));
+
+  if (hasWebBuild) {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.path.startsWith("/api")) return next();
+
+      const platform = req.header("expo-platform");
+      if (platform) return next();
+
+      const webIndex = path.join(webBuildPath, "index.html");
+      if (fs.existsSync(webIndex)) {
+        return res.sendFile(webIndex);
+      }
+      next();
+    });
+  } else {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.path === "/" && !req.header("expo-platform")) {
+        return serveLandingPage({ req, res, landingPageTemplate, appName });
+      }
+      next();
+    });
+  }
 
   log("Expo routing: Checking expo-platform header on / and /manifest");
 }
