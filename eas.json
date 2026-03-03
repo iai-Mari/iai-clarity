@@ -8,7 +8,8 @@
       "developmentClient": true,
       "distribution": "internal",
       "ios": {
-        "simulator": false
+        "simulator": false,
+        "bundleIdentifier": "com.getiai.jay"
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
@@ -19,7 +20,8 @@
     "preview": {
       "distribution": "internal",
       "ios": {
-        "buildConfiguration": "Release"
+        "buildConfiguration": "Release",
+        "bundleIdentifier": "com.getiai.jay"
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
@@ -30,13 +32,24 @@
     "production": {
       "distribution": "store",
       "ios": {
-        "buildConfiguration": "Release"
+        "buildConfiguration": "Release",
+        "bundleIdentifier": "com.getiai.jay",
+        "appleTeamId": "V7K9P3K2C3"
       },
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6eGNjcWVkYmRmaGxmbHltZmt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNjQ2MDgsImV4cCI6MjA4Nzg0MDYwOH0.GTdl8wK8vqOJvqOUOUdWQb28Bi42T_VWnnyXWVWscEA",
         "EXPO_PUBLIC_DOMAIN": "i-ai-clarity.replit.app"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleId": "marianna_figueiredo@hotmail.com",
+        "ascAppId": "6759829479",
+        "appleTeamId": "V7K9P3K2C3"
       }
     }
   }

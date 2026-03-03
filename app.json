@@ -15,14 +15,14 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.getiai.clarity",
+      "bundleIdentifier": "com.getiai.jay",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "iAI Clarity uses the microphone to transcribe your voice into text for thinking sessions.",
         "UIBackgroundModes": []
       }
     },
     "android": {
-      "package": "com.getiai.clarity",
+      "package": "com.getiai.jay",
       "adaptiveIcon": {
         "backgroundColor": "#0A0A0F",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
