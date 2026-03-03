@@ -1354,7 +1354,14 @@ ${webResearch ? `\nFRESH WEB RESEARCH:\n${webResearch}` : ""}
 
 USER'S INTAKE ANSWERS:${intakeContext}
 
-Generate a comprehensive business plan. Be specific, data-driven, and actionable. Use real market data from the research. Include specific numbers, percentages, and timelines. This should be a document they can print and present to investors or partners.${langInstruction}
+Generate a comprehensive business plan. Be specific, data-driven, and actionable. Use real market data from the research. Include specific numbers, percentages, and timelines. This should be a document they can print and present to investors or partners.
+
+CRITICAL RULES FOR ACCURACY:
+- Use ONLY real companies, real data, and real statistics from the web research context. Never invent company names or fabricate market data.
+- When citing market sizes, growth rates, or financial figures, note the source if available from the research (e.g., "according to [source]").
+- For financial projections, base estimates on comparable businesses from the research. If no comparable data exists, clearly state the projection is an estimate based on industry averages.
+- Do NOT use markdown formatting (no **, no ##, no *, no bullet points with -). Use plain text only.
+- Do NOT use em dashes. Use regular hyphens (-) only.${langInstruction}
 
 Return valid JSON ONLY in this exact structure:
 

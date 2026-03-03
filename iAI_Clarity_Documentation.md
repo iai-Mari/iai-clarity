@@ -213,6 +213,8 @@ Both Business Plans and Daily Briefs use a consistent branded PDF template:
 - **Content pages**: White background, iAI(TM) Clarity header with date, clean typography (Inter font), grey sub-blocks with purple accent bars for key data
 - **Business Plan TOC**: Numbered table of contents after cover page
 - **Page breaks**: `page-break-after: avoid` on h2 headers (keeps headers with content), `page-break-inside: avoid` on sub-blocks (keeps cards intact)
+- **Business Plan Disclaimer page**: Full-page disclaimer before footer covering AI-generated content notice, market data/financial projections caveat, no-professional-advice statement, confidentiality notice, and generation date
+- **Daily Brief Disclaimer**: Inline disclaimer section at bottom of content page covering AI-generated insights notice and generation date
 - **Footer page**: iAI(TM) Clarity, "Your thinking, sharpened.", hello@get-iai.com, get-iai.com, copyright
 
 ---
