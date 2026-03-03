@@ -19,6 +19,7 @@ import * as Haptics from "expo-haptics";
 import * as SecureStore from "expo-secure-store";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import * as FileSystem from "expo-file-system/legacy";
 import { Feather } from "@expo/vector-icons";
 import { generateBusinessPlan, fetchBusinessPlan } from "@/lib/api";
 import { useLocale } from "@/lib/locale-context";
@@ -310,11 +311,15 @@ export default function BusinessPlanScreen() {
         await Print.printAsync({ html });
       } else {
         const { uri } = await Print.printToFileAsync({ html });
+        const safeName = (resolvedTopic || "Business_Plan").replace(/[^a-zA-Z0-9]/g, "_").substring(0, 40);
+        const fileName = `iAI_Clarity_${safeName}_${new Date().toISOString().slice(0, 10)}.pdf`;
+        const destUri = FileSystem.documentDirectory + fileName;
+        await FileSystem.copyAsync({ from: uri, to: destUri });
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
-          await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: `iAI Clarity - ${resolvedTopic}` });
+          await Sharing.shareAsync(destUri, { mimeType: "application/pdf", dialogTitle: `iAI Clarity - ${resolvedTopic}`, UTI: "com.adobe.pdf" });
         } else {
-          Alert.alert("Saved", `PDF saved to ${uri}`);
+          Alert.alert("Saved", `PDF saved to ${destUri}`);
         }
       }
     } catch (err: any) {

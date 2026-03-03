@@ -314,11 +314,15 @@ ${opportunitiesHtml ? `<div class="section"><div class="section-title"><span cla
         await Print.printAsync({ html });
       } else {
         const { uri } = await Print.printToFileAsync({ html });
+        const safeDate = (dateStr || "Brief").replace(/[^a-zA-Z0-9]/g, "_").substring(0, 30);
+        const fileName = `iAI_Clarity_Brief_${safeDate}.pdf`;
+        const destUri = FileSystem.documentDirectory + fileName;
+        await FileSystem.copyAsync({ from: uri, to: destUri });
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
-          await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: "iAI Clarity Brief" });
+          await Sharing.shareAsync(destUri, { mimeType: "application/pdf", dialogTitle: "iAI Clarity Brief", UTI: "com.adobe.pdf" });
         } else {
-          Alert.alert("Saved", `Brief saved to ${uri}`);
+          Alert.alert("Saved", `Brief saved to ${destUri}`);
         }
       }
     } catch (err: any) {
