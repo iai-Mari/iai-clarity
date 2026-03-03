@@ -124,7 +124,7 @@ async function webSearch(query: string): Promise<string> {
     try {
       const ddgRes = await fetch(ddgHtmlUrl, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; iAI/1.0)" },
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(3000),
       });
       if (ddgRes.ok) {
         const html = await ddgRes.text();
@@ -152,7 +152,7 @@ async function webSearch(query: string): Promise<string> {
     if (results.length === 0) {
       try {
         const ddgApi = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
-        const response = await fetch(ddgApi, { signal: AbortSignal.timeout(4000) });
+        const response = await fetch(ddgApi, { signal: AbortSignal.timeout(2000) });
         const data = await response.json() as any;
         if (data.Abstract) results.push(`${data.Abstract} (Source: ${data.AbstractSource})`);
         if (data.RelatedTopics?.length) {
@@ -171,7 +171,7 @@ async function webSearch(query: string): Promise<string> {
     if (results.length === 0) {
       try {
         const wikiQuery = query.split(" ").slice(0, 4).join(" ");
-        const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiQuery)}`, { signal: AbortSignal.timeout(3000) });
+        const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiQuery)}`, { signal: AbortSignal.timeout(2000) });
         if (wikiRes.ok) {
           const wikiData = await wikiRes.json() as any;
           if (wikiData.extract) results.push(`${wikiData.extract} (Source: Wikipedia)`);
@@ -190,7 +190,7 @@ async function webSearch(query: string): Promise<string> {
 
 async function getWebResearch(message: string, aiClient: OpenAI, context?: { topic?: string; recentTopics?: string; conversationSnippet?: string }): Promise<string> {
   try {
-    const timeoutPromise = new Promise<string>((resolve) => setTimeout(() => resolve(""), 12000));
+    const timeoutPromise = new Promise<string>((resolve) => setTimeout(() => resolve(""), 7000));
     const researchPromise = (async () => {
       const topicHint = context?.topic ? `Current conversation topic: ${context.topic}.` : "";
       const recentHint = context?.recentTopics ? `Recent topics the user has discussed: ${context.recentTopics}` : "";
@@ -221,7 +221,7 @@ Return ONLY the search queries, one per line. Each query should be 5-10 words. R
       const rawQueries = extractRes.choices[0]?.message?.content?.trim() ?? "";
       if (!rawQueries || rawQueries === "NONE") return "";
 
-      const queries = rawQueries.split("\n").filter(q => q.trim() && q.trim() !== "NONE").slice(0, 3);
+      const queries = rawQueries.split("\n").filter(q => q.trim() && q.trim() !== "NONE").slice(0, 2);
       if (queries.length === 0) return "";
 
       const searchPromises = queries.map(q => webSearch(q.trim()));
@@ -408,23 +408,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         aiClient = new OpenAI({ apiKey: userApiKey });
       }
 
-      const { count } = await supabaseAdmin
-        .from("sessions")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId);
-
-      const hasEnoughHistory = (count ?? 0) >= 3;
-
       const convHistory: Array<{ role: string; text: string; topic?: string }> = Array.isArray(conversation_history) ? conversation_history.slice(-10) : [];
       const hasConversationContext = convHistory.length > 0;
       const currentTopic = convHistory.find((m: any) => m.topic)?.topic;
 
-      const { data: recentSessions } = await supabaseAdmin
-        .from("sessions")
-        .select("summary, topic")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(10);
+      const [sessionCountResult, recentSessionsResult] = await Promise.all([
+        supabaseAdmin.from("sessions").select("id", { count: "exact", head: true }).eq("user_id", userId),
+        supabaseAdmin.from("sessions").select("summary, topic").eq("user_id", userId).order("created_at", { ascending: false }).limit(5),
+      ]);
+
+      const hasEnoughHistory = (sessionCountResult.count ?? 0) >= 3;
+      const recentSessions = recentSessionsResult.data;
 
       const contextLines = (recentSessions ?? [])
         .filter((s: any) => s.summary)
@@ -446,13 +440,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? convHistory.map((m: any) => `${m.role === "user" ? "USER" : "AI"}: ${m.text.substring(0, 100)}`).join("\n")
         : "";
 
+      const isFollowUp = convHistory.length >= 2;
+      const isShortFollowUp = isFollowUp && message.length < 80;
+
       const [embeddingResult, webResearch] = await Promise.all([
         hasEnoughHistory ? generateEmbedding(searchQuery) : Promise.resolve(null),
-        getWebResearch(message, profile.tier === "own_key" ? aiClient : openai, {
-          topic: currentTopic ?? undefined,
-          recentTopics: recentTopicsList || undefined,
-          conversationSnippet: convSnippet || undefined,
-        }),
+        isShortFollowUp
+          ? Promise.resolve("")
+          : getWebResearch(message, profile.tier === "own_key" ? aiClient : openai, {
+              topic: currentTopic ?? undefined,
+              recentTopics: recentTopicsList || undefined,
+              conversationSnippet: convSnippet || undefined,
+            }),
       ]);
 
       queryEmbedding = embeddingResult;
