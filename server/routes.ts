@@ -1254,9 +1254,9 @@ Rules:
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #fff; color: #1a1a1a; min-height: 100vh; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #fff; color: #1a1a1a; min-height: 100vh; -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; padding: 0; }
 
-  .cover { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #000; color: #fff; padding: 80px 52px; page-break-after: always; }
+  .cover { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #000; color: #fff; padding: 80px 52px; page-break-after: always; margin: 0; }
   .cover-brand { margin-bottom: 48px; }
   .cover-logo { font-size: 52px; font-weight: 800; letter-spacing: -2.5px; color: #fff; }
   .cover-logo-tm { font-size: 13px; font-weight: 400; color: rgba(255,255,255,0.4); vertical-align: super; margin-left: 1px; }
@@ -1306,8 +1306,6 @@ Rules:
     .section, .sub-block { page-break-inside: avoid; }
     .footer { page-break-before: always; }
   }
-  @page { margin: 20mm; size: A4; }
-  @page:first { margin: 0; }
 </style>
 </head>
 <body>
