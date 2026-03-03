@@ -1293,7 +1293,8 @@ Rules:
     .section, .sub-block { page-break-inside: avoid; }
     .footer { page-break-before: always; }
   }
-  @page { margin: 0; size: A4; }
+  @page { margin: 20mm 15mm; size: A4; }
+  @page:first { margin: 0; }
 </style>
 </head>
 <body>
