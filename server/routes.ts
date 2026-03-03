@@ -468,7 +468,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ];
 
       if (language && language !== "en") {
-        const langNames: Record<string, string> = { pt: "Portuguese (Brazilian)", da: "Danish" };
+        const langNames: Record<string, string> = { pt: "Portuguese (Brazilian)", da: "Danish", es: "Spanish" };
         const langName = langNames[language] || language;
         messages.push({
           role: "system",

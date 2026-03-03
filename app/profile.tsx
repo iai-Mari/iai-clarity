@@ -247,6 +247,14 @@ export default function ProfileScreen() {
                   </Text>
                 </Pressable>
                 <Pressable
+                  style={[styles.langBtn, language === "es" && styles.langBtnActive]}
+                  onPress={() => handleLanguageChange("es")}
+                >
+                  <Text style={[styles.langBtnText, language === "es" && styles.langBtnTextActive]}>
+                    Español
+                  </Text>
+                </Pressable>
+                <Pressable
                   style={[styles.langBtn, language === "da" && styles.langBtnActive]}
                   onPress={() => handleLanguageChange("da")}
                 >
@@ -499,11 +507,14 @@ const styles = StyleSheet.create({
   },
   langRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: 6,
+    flexWrap: "wrap",
   },
   langBtn: {
-    flex: 1,
-    paddingVertical: 12,
+    flexGrow: 1,
+    flexBasis: "22%",
+    paddingVertical: 10,
+    paddingHorizontal: 6,
     borderRadius: 10,
     backgroundColor: Colors.SURFACE,
     alignItems: "center",

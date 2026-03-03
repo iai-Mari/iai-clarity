@@ -28,8 +28,8 @@ app/
 lib/
   supabase.ts        # Supabase client (anon key, AsyncStorage sessions)
   auth-context.tsx   # Auth context/provider
-  locale-context.tsx # Language/locale context (EN/PT/DA detection, priceString)
-  i18n.ts            # All UI translations (English, Portuguese, Danish)
+  locale-context.tsx # Language/locale context (EN/PT/ES/DA detection, priceString)
+  i18n.ts            # All UI translations (English, Portuguese, Spanish, Danish)
   api.ts             # API calls to backend (chat, recap, transcribe, profile)
   query-client.ts    # React Query client + apiRequest helper
 
