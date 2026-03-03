@@ -383,7 +383,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat", async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);
-      const { message, conversation_history } = req.body;
+      const { message, conversation_history, language } = req.body;
 
       if (!message?.trim()) {
         return res.status(400).json({ error: "Message is required" });
@@ -466,6 +466,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const messages: OpenAI.ChatCompletionMessageParam[] = [
         { role: "system", content: SYSTEM_PROMPT },
       ];
+
+      if (language && language !== "en") {
+        const langNames: Record<string, string> = { pt: "Portuguese (Brazilian)", da: "Danish" };
+        const langName = langNames[language] || language;
+        messages.push({
+          role: "system",
+          content: `LANGUAGE REQUIREMENT: The user's preferred language is ${langName}. You MUST respond ENTIRELY in ${langName}. This includes: response_text, next_question, summary, topic, decisions, assumptions, connected_thoughts, and ALL content inside market_research (competitor descriptions, gap descriptions, niche descriptions, tool descriptions, mvp_route approach and steps) and mvp_blueprint (idea_summary, refine_prompt, build_steps titles and descriptions, tool names can stay in English but purposes must be in ${langName}, requirements, timeline, estimated_cost). EVERY piece of text the user will read must be in ${langName}. Only tool/company proper names stay in English.`,
+        });
+      }
 
       if (userContextMsg) {
         messages.push({ role: "system", content: userContextMsg });

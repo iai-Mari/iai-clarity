@@ -122,7 +122,7 @@ function MarketResearchSection({ research, t, onExploreMvp }: { research: Market
             {research.mvp_route.steps?.map((step, i) => (
               <View key={i} style={styles.mvpStepRow}>
                 <Text style={styles.mvpStepNum}>{i + 1}</Text>
-                <Text style={styles.marketItemDesc}>{step}</Text>
+                <Text style={[styles.marketItemDesc, { flex: 1 }]}>{step}</Text>
               </View>
             ))}
             {research.mvp_route.timeline ? (
@@ -305,7 +305,7 @@ function TypingIndicator({ label }: { label: string }) {
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const { session, signOut } = useAuth();
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -498,7 +498,7 @@ export default function ChatScreen() {
         const key = await SecureStore.getItemAsync("openai_api_key");
         if (key) userApiKey = key;
       }
-      const res: ChatResponse = await sendMessage(text, userApiKey, convHistory);
+      const res: ChatResponse = await sendMessage(text, userApiKey, convHistory, language);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       const aiMsg: Message = {
         id: Date.now().toString() + "_ai",
@@ -556,7 +556,7 @@ export default function ChatScreen() {
           .slice(0, 6)
           .reverse()
           .map((m) => ({ role: m.role, text: m.text.substring(0, 200), ...(m.topic ? { topic: m.topic } : {}) }));
-        const res: ChatResponse = await sendMessage(fullPrompt, userApiKey, convHist);
+        const res: ChatResponse = await sendMessage(fullPrompt, userApiKey, convHist, language);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         const aiMsg: Message = {
           id: Date.now().toString() + "_ai",
@@ -982,6 +982,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start" as const,
     gap: 8,
     marginTop: 4,
+    flexShrink: 1,
   },
   mvpStepNum: {
     fontFamily: "Inter_600SemiBold",

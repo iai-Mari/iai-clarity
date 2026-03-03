@@ -110,7 +110,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   }
 }
 
-export async function sendMessage(userMessage: string, userApiKey?: string, conversationHistory?: Array<{ role: string; text: string; topic?: string }>): Promise<ChatResponse> {
+export async function sendMessage(userMessage: string, userApiKey?: string, conversationHistory?: Array<{ role: string; text: string; topic?: string }>, language?: string): Promise<ChatResponse> {
   const headers = await getAuthHeaders();
   if (userApiKey) {
     headers["X-User-Api-Key"] = userApiKey;
@@ -121,6 +121,9 @@ export async function sendMessage(userMessage: string, userApiKey?: string, conv
   const body: any = { message: userMessage };
   if (conversationHistory && conversationHistory.length > 0) {
     body.conversation_history = conversationHistory;
+  }
+  if (language) {
+    body.language = language;
   }
 
   const res = await fetch(url.toString(), {
