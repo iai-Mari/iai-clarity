@@ -38,7 +38,7 @@ function TopicRow({ topic, t, isLast, existingPlan }: { topic: DashboardTopic; t
   const assumptionCount = topic.assumptions.length;
 
   const latestSummary = topic.sessions?.[0]?.summary ?? null;
-  const canGeneratePlan = topic.session_count >= 2;
+  const canGeneratePlan = topic.session_count >= 1;
 
   return (
     <Pressable
@@ -135,7 +135,7 @@ function TopicRow({ topic, t, isLast, existingPlan }: { topic: DashboardTopic; t
               <Feather name="file-text" size={13} color="#6BCB77" />
               <Text style={styles.bplanViewText}>{t("bplan_view")}</Text>
             </Pressable>
-          ) : canGeneratePlan ? (
+          ) : (
             <Pressable
               style={styles.bplanGenBtn}
               onPress={() => {
@@ -146,11 +146,6 @@ function TopicRow({ topic, t, isLast, existingPlan }: { topic: DashboardTopic; t
               <Feather name="briefcase" size={13} color="#C8B4FF" />
               <Text style={styles.bplanGenText}>{t("bplan_button")}</Text>
             </Pressable>
-          ) : (
-            <View style={styles.bplanDisabledBtn}>
-              <Feather name="briefcase" size={13} color={Colors.TEXT_MUTED} />
-              <Text style={styles.bplanDisabledText}>{t("bplan_button")} ({topic.session_count}/2 {t("dashboard_sessions")})</Text>
-            </View>
           )}
         </View>
       )}
@@ -611,24 +606,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     fontSize: 12,
     color: "#C8B4FF",
-  },
-  bplanDisabledBtn: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-    gap: 7,
-    backgroundColor: Colors.SURFACE_2,
-    borderRadius: 8,
-    paddingVertical: 9,
-    borderWidth: 1,
-    borderColor: Colors.BORDER,
-    marginTop: 4,
-    opacity: 0.5,
-  },
-  bplanDisabledText: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 12,
-    color: Colors.TEXT_MUTED,
   },
   bplanViewBtn: {
     flexDirection: "row" as const,

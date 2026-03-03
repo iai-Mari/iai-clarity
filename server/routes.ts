@@ -1313,8 +1313,8 @@ ${opportunitiesHtml ? `<div class="chapter"><h2><span class="accent"></span>Oppo
         .order("created_at", { ascending: false })
         .limit(20);
 
-      if (!topicSessions || topicSessions.length < 2) {
-        return res.status(400).json({ error: "Need at least 2 sessions on this topic to generate a business plan" });
+      if (!topicSessions || topicSessions.length < 1) {
+        return res.status(400).json({ error: "Need at least 1 session on this topic to generate a business plan" });
       }
 
       const sessionContext = (topicSessions ?? []).map((s: any) => {
