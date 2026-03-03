@@ -203,14 +203,14 @@ function MvpBlueprintSection({ blueprint, t }: { blueprint: MvpBlueprint; t: (k:
           </View>
           {blueprint.tools_needed.map((tool, i) => (
             <View key={i} style={styles.bpToolRow}>
-              <View style={styles.bpToolInfo}>
+              <View style={styles.bpToolTopRow}>
                 <Text style={styles.bpToolName}>{tool.name}</Text>
-                <Text style={styles.bpToolPurpose}>{tool.purpose}</Text>
-                {tool.url ? <Text style={styles.bpToolUrl}>{tool.url}</Text> : null}
+                <View style={styles.bpToolCostBadge}>
+                  <Text style={styles.bpToolCostText}>{tool.cost}</Text>
+                </View>
               </View>
-              <View style={styles.bpToolCostBadge}>
-                <Text style={styles.bpToolCostText}>{tool.cost}</Text>
-              </View>
+              <Text style={styles.bpToolPurpose}>{tool.purpose}</Text>
+              {tool.url ? <Text style={styles.bpToolUrl}>{tool.url}</Text> : null}
             </View>
           ))}
         </View>
@@ -1186,15 +1186,18 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   bpToolRow: {
-    flexDirection: "row" as const,
-    alignItems: "flex-start" as const,
-    justifyContent: "space-between" as const,
-    gap: 10,
     backgroundColor: "rgba(100,181,246,0.04)",
     borderRadius: 8,
     padding: 10,
+    gap: 6,
     borderWidth: 1,
     borderColor: "rgba(100,181,246,0.08)",
+  },
+  bpToolTopRow: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    justifyContent: "space-between" as const,
+    gap: 8,
   },
   bpToolInfo: {
     flex: 1,
@@ -1221,7 +1224,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    flexShrink: 0,
+    maxWidth: "45%",
   },
   bpToolCostText: {
     fontFamily: "Inter_600SemiBold",

@@ -1359,7 +1359,7 @@ Generate a comprehensive business plan. Be specific, data-driven, and actionable
 CRITICAL RULES FOR ACCURACY:
 - Use ONLY real companies, real data, and real statistics from the web research context. Never invent company names or fabricate market data.
 - When citing market sizes, growth rates, or financial figures, note the source if available from the research (e.g., "according to [source]").
-- For financial projections, base estimates on comparable businesses from the research. If no comparable data exists, clearly state the projection is an estimate based on industry averages.
+- For ALL financial projections (startup_costs, monthly_costs, revenue_forecast, break_even, year_1_summary): every number MUST include a brief explanation of how it was calculated or what it is based on. Example: "DKK 200,000 startup costs, broken down as follows: marketing DKK 50,000 (based on average digital marketing spend for wellness startups in Scandinavia), venue rental DKK 80,000 (6 months at DKK 13,000/month based on Copenhagen coworking rates), inventory DKK 40,000, legal/registration DKK 30,000." If no comparable data exists, clearly state the projection is an estimate and explain the reasoning.
 - Do NOT use markdown formatting (no **, no ##, no *, no bullet points with -). Use plain text only.
 - Do NOT use em dashes. Use regular hyphens (-) only.${langInstruction}
 

@@ -328,7 +328,8 @@ h2 .accent{display:inline-block;width:10px;height:2px;background:#7B68EE;margin-
 @media print{
   .cover{background:#000 !important}
 }
-@page{margin:0;size:A4}
+@page{margin:20mm 15mm;size:A4}
+@page:first{margin:0}
 </style></head><body>
 
 <div class="cover">
