@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import OpenAI from "openai";
 import express from "express";
-import { verifyToken, supabaseAdmin, ensureDailyBriefsTable, isDailyBriefsReady, ensureMarketResearchColumn, isMarketResearchReady } from "./supabase";
+import { verifyToken, supabaseAdmin, ensureDailyBriefsTable, isDailyBriefsReady, ensureMarketResearchColumn, isMarketResearchReady, ensureBusinessPlansTable, isBusinessPlansReady } from "./supabase";
 import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -296,6 +296,7 @@ async function getUserProfile(userId: string) {
 export async function registerRoutes(app: Express): Promise<Server> {
   ensureDailyBriefsTable().catch(() => {});
   ensureMarketResearchColumn().catch(() => {});
+  ensureBusinessPlansTable().catch(() => {});
 
   app.get("/api/me", async (req, res) => {
     try {
@@ -1241,6 +1242,226 @@ Rules:
         return res.status(401).json({ error: err.message });
       }
       return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.post("/api/business-plan/generate", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { topic, intake, language } = req.body;
+
+      if (!topic?.trim()) {
+        return res.status(400).json({ error: "Topic is required" });
+      }
+
+      const profile = await getUserProfile(userId);
+      if (profile.tier === "free") {
+        return res.status(402).json({ error: "premium_required" });
+      }
+
+      if (!isBusinessPlansReady()) {
+        await ensureBusinessPlansTable();
+        if (!isBusinessPlansReady()) {
+          return res.status(500).json({ error: "Business plans feature not available yet. Please run supabase-schema-v5.sql." });
+        }
+      }
+
+      let aiClient = openai;
+      const userApiKey = req.headers["x-user-api-key"] as string | undefined;
+      if (userApiKey && profile.tier === "own_key") {
+        aiClient = new OpenAI({ apiKey: userApiKey });
+      }
+
+      const { data: topicSessions } = await supabaseAdmin
+        .from("sessions")
+        .select("user_message, ai_response, summary, extracted_decisions, assumptions, market_research, topic, created_at")
+        .eq("user_id", userId)
+        .ilike("topic", `%${topic.trim()}%`)
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      if (!topicSessions || topicSessions.length < 2) {
+        return res.status(400).json({ error: "Need at least 2 sessions on this topic to generate a business plan" });
+      }
+
+      const sessionContext = (topicSessions ?? []).map((s: any) => {
+        const parts = [`Topic: ${s.topic}`, `User: ${s.user_message?.substring(0, 300)}`];
+        if (s.summary) parts.push(`Summary: ${s.summary}`);
+        if (s.extracted_decisions?.length) parts.push(`Decisions: ${JSON.stringify(s.extracted_decisions)}`);
+        if (s.assumptions?.length) parts.push(`Assumptions: ${JSON.stringify(s.assumptions)}`);
+        if (s.market_research) parts.push(`Market Research: ${JSON.stringify(s.market_research)}`);
+        return parts.join("\n");
+      }).join("\n\n---\n\n");
+
+      const webResearch = await getWebResearch(
+        `${topic} business plan market analysis competitive landscape`,
+        aiClient,
+        { topic }
+      );
+
+      const intakeContext = intake ? `
+TARGET MARKET: ${intake.target_market || "Not specified"}
+TARGET AUDIENCE: ${intake.target_audience || "Not specified"}
+BUDGET RANGE: ${intake.budget || "Not specified"}
+TIMELINE: ${intake.timeline || "Not specified"}
+REVENUE MODEL: ${intake.revenue_model || "Not specified"}` : "";
+
+      const langNames: Record<string, string> = { pt: "Portuguese (Brazilian)", da: "Danish", es: "Spanish" };
+      const langInstruction = language && language !== "en"
+        ? `\n\nLANGUAGE: Respond ENTIRELY in ${langNames[language] || language}. Every field, title, description, and analysis must be in ${langNames[language] || language}. Only company/tool proper names stay in English.`
+        : "";
+
+      const bpSystemPrompt = `You are a senior business strategist and consultant. Generate an extremely thorough, professional, fact-based business plan based on the user's idea exploration history and market research.
+
+The user has been exploring the idea "${topic}" across multiple conversations. Here is their full exploration history:
+
+${sessionContext}
+
+${webResearch ? `\nFRESH WEB RESEARCH:\n${webResearch}` : ""}
+
+USER'S INTAKE ANSWERS:${intakeContext}
+
+Generate a comprehensive business plan. Be specific, data-driven, and actionable. Use real market data from the research. Include specific numbers, percentages, and timelines. This should be a document they can print and present to investors or partners.${langInstruction}
+
+Return valid JSON ONLY in this exact structure:
+
+{
+  "title": "Business plan title — the company/product name and one-line description",
+  "executive_summary": "3-4 paragraph executive summary covering the opportunity, solution, market, and financial outlook",
+  "problem_solution": {
+    "problem": "Clear description of the problem being solved",
+    "solution": "How this idea solves it uniquely",
+    "value_proposition": "The core value proposition in one sentence"
+  },
+  "market_analysis": {
+    "market_size": "Total addressable market with real numbers if available",
+    "target_segments": ["segment 1 with description", "segment 2 with description"],
+    "trends": ["relevant market trend 1", "trend 2", "trend 3"],
+    "regional_factors": "Specific factors for the target market/region"
+  },
+  "competitive_landscape": [
+    {"name": "Competitor Name", "description": "What they do", "strengths": "Their strengths", "weaknesses": "Their weaknesses", "your_advantage": "How you differentiate"}
+  ],
+  "business_model": {
+    "revenue_streams": ["revenue stream 1 with pricing", "stream 2"],
+    "pricing_strategy": "Detailed pricing approach with specific price points",
+    "cost_structure": "Key costs and their estimates",
+    "unit_economics": "Revenue per user/transaction, CAC, LTV estimates"
+  },
+  "go_to_market": {
+    "launch_strategy": "How to launch — specific steps for the first 90 days",
+    "channels": ["marketing channel 1 with tactics", "channel 2"],
+    "partnerships": "Strategic partnerships to pursue",
+    "first_100_customers": "Specific plan to get the first 100 customers"
+  },
+  "growth_strategy": {
+    "phase_1": "Months 1-3: specific milestones and actions",
+    "phase_2": "Months 4-6: scaling approach",
+    "phase_3": "Months 7-12: growth and expansion",
+    "key_metrics": ["metric 1 with target", "metric 2 with target"]
+  },
+  "financial_projections": {
+    "startup_costs": "Itemized startup costs with estimates",
+    "monthly_costs": "Recurring monthly expenses",
+    "revenue_forecast": "Month-by-month or quarter-by-quarter revenue projections for year 1",
+    "break_even": "When you expect to break even",
+    "year_1_summary": "Total revenue, costs, and profit/loss for year 1"
+  },
+  "timeline_milestones": [
+    {"milestone": "Milestone name", "timeframe": "When", "description": "What needs to happen"}
+  ],
+  "risk_assessment": [
+    {"risk": "Risk description", "likelihood": "High/Medium/Low", "mitigation": "How to mitigate it"}
+  ],
+  "next_steps": ["Immediate action 1", "Action 2", "Action 3"]
+}`;
+
+      const completion = await aiClient.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: bpSystemPrompt },
+          { role: "user", content: `Generate a comprehensive business plan for "${topic}".` },
+        ],
+        max_completion_tokens: 8192,
+        response_format: { type: "json_object" },
+      });
+
+      const raw = completion.choices[0]?.message?.content?.trim() ?? "{}";
+      let planData: any;
+      try {
+        planData = JSON.parse(raw);
+      } catch {
+        return res.status(500).json({ error: "Failed to parse business plan" });
+      }
+
+      const { data: saved, error: saveErr } = await supabaseAdmin
+        .from("business_plans")
+        .insert({
+          user_id: userId,
+          topic: topic.trim(),
+          plan_data: planData,
+          intake_answers: intake ?? {},
+        })
+        .select("id")
+        .single();
+
+      if (saveErr) {
+        console.error("Save business plan error:", saveErr);
+      }
+
+      return res.json({
+        id: saved?.id ?? null,
+        topic: topic.trim(),
+        plan: planData,
+        created_at: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      console.error("Business plan generation error:", err);
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Failed to generate business plan" });
+    }
+  });
+
+  app.get("/api/business-plans", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { data, error } = await supabaseAdmin
+        .from("business_plans")
+        .select("id, topic, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return res.json({ plans: data ?? [] });
+    } catch (err: any) {
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Failed to fetch business plans" });
+    }
+  });
+
+  app.get("/api/business-plans/:id", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { data, error } = await supabaseAdmin
+        .from("business_plans")
+        .select("*")
+        .eq("id", req.params.id)
+        .eq("user_id", userId)
+        .single();
+
+      if (error || !data) {
+        return res.status(404).json({ error: "Business plan not found" });
+      }
+      return res.json(data);
+    } catch (err: any) {
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Failed to fetch business plan" });
     }
   });
 

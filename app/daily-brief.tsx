@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
+import * as Print from "expo-print";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -310,24 +311,14 @@ ${opportunitiesHtml ? `<div class="section"><div class="section-title"><span cla
 <div class="footer-url">get-iai.com</div></div></div></body></html>`;
 
       if (Platform.OS === "web") {
-        const blob = new Blob([html], { type: "text/html" });
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = blobUrl;
-        a.download = `iAI-Clarity-Brief.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(blobUrl);
+        await Print.printAsync({ html });
       } else {
-        const ts = Date.now().toString(36);
-        const fileUri = FileSystem.documentDirectory + `iAI-Clarity-Brief-${ts}.html`;
-        await FileSystem.writeAsStringAsync(fileUri, html, { encoding: FileSystem.EncodingType.UTF8 });
+        const { uri } = await Print.printToFileAsync({ html });
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
-          await Sharing.shareAsync(fileUri, { mimeType: "text/html", dialogTitle: "iAI Clarity Brief" });
+          await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: "iAI Clarity Brief" });
         } else {
-          Alert.alert("Saved", `Brief saved to ${fileUri}`);
+          Alert.alert("Saved", `Brief saved to ${uri}`);
         }
       }
     } catch (err: any) {

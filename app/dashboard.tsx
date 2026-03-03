@@ -15,7 +15,7 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
-import { fetchDashboardTopics, DashboardTopic } from "@/lib/api";
+import { fetchDashboardTopics, DashboardTopic, fetchBusinessPlans, BusinessPlanSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
@@ -25,7 +25,7 @@ function formatDate(dateStr: string): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function TopicRow({ topic, t, isLast }: { topic: DashboardTopic; t: (k: string) => string; isLast: boolean }) {
+function TopicRow({ topic, t, isLast, existingPlan }: { topic: DashboardTopic; t: (k: string) => string; isLast: boolean; existingPlan?: BusinessPlanSummary }) {
   const [expanded, setExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"ideas" | "decisions" | "assumptions">("ideas");
 
@@ -36,6 +36,9 @@ function TopicRow({ topic, t, isLast }: { topic: DashboardTopic; t: (k: string) 
   const ideaCount = topic.ideas.length;
   const decisionCount = topic.decisions.length;
   const assumptionCount = topic.assumptions.length;
+
+  const latestSummary = topic.sessions?.[0]?.summary ?? null;
+  const canGeneratePlan = topic.session_count >= 2;
 
   return (
     <Pressable
@@ -53,6 +56,9 @@ function TopicRow({ topic, t, isLast }: { topic: DashboardTopic; t: (k: string) 
             <View style={styles.metaDot} />
             <Text style={styles.topicRowDate}>{topic.session_count} {t("dashboard_sessions")}</Text>
           </View>
+          {latestSummary ? (
+            <Text style={styles.topicSummarySnippet} numberOfLines={2}>{latestSummary}</Text>
+          ) : null}
         </View>
         <View style={styles.topicRowRight}>
           <View style={styles.badgeRow}>
@@ -117,6 +123,30 @@ function TopicRow({ topic, t, isLast }: { topic: DashboardTopic; t: (k: string) 
           ) : (
             <Text style={styles.emptyTab}>—</Text>
           )}
+
+          {existingPlan ? (
+            <Pressable
+              style={styles.bplanViewBtn}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                router.push({ pathname: "/business-plan", params: { topic: topic.topic, planId: existingPlan.id } });
+              }}
+            >
+              <Feather name="file-text" size={13} color="#6BCB77" />
+              <Text style={styles.bplanViewText}>{t("bplan_view")}</Text>
+            </Pressable>
+          ) : canGeneratePlan ? (
+            <Pressable
+              style={styles.bplanGenBtn}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                router.push({ pathname: "/business-plan", params: { topic: topic.topic } });
+              }}
+            >
+              <Feather name="briefcase" size={13} color="#C8B4FF" />
+              <Text style={styles.bplanGenText}>{t("bplan_button")}</Text>
+            </Pressable>
+          ) : null}
         </View>
       )}
     </Pressable>
@@ -140,6 +170,23 @@ function DashboardScreenInner() {
     queryFn: fetchDashboardTopics,
     enabled: !!session,
   });
+
+  const { data: businessPlans } = useQuery({
+    queryKey: ["/api/business-plans"],
+    queryFn: fetchBusinessPlans,
+    enabled: !!session,
+  });
+
+  const plansByTopic = useMemo(() => {
+    const map: Record<string, BusinessPlanSummary> = {};
+    if (businessPlans) {
+      for (const bp of businessPlans) {
+        const key = bp.topic.toLowerCase();
+        if (!map[key]) map[key] = bp;
+      }
+    }
+    return map;
+  }, [businessPlans]);
 
   const stats = useMemo(() => {
     if (!topics?.length) return null;
@@ -234,6 +281,7 @@ function DashboardScreenInner() {
                 topic={topic}
                 t={t}
                 isLast={i === (displayTopics?.length ?? 0) - 1 && !hasMore}
+                existingPlan={plansByTopic[topic.topic.toLowerCase()]}
               />
             ))}
             {hasMore && (
@@ -534,6 +582,47 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     fontSize: 13,
     color: Colors.ACCENT,
+  },
+  topicSummarySnippet: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_MUTED,
+    lineHeight: 17,
+    marginTop: 4,
+  },
+  bplanGenBtn: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    gap: 7,
+    backgroundColor: Colors.ACCENT_DIM,
+    borderRadius: 8,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: "rgba(200,180,255,0.2)",
+    marginTop: 4,
+  },
+  bplanGenText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    color: "#C8B4FF",
+  },
+  bplanViewBtn: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    gap: 7,
+    backgroundColor: "rgba(107,203,119,0.08)",
+    borderRadius: 8,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: "rgba(107,203,119,0.2)",
+    marginTop: 4,
+  },
+  bplanViewText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    color: "#6BCB77",
   },
 });
 

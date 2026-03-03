@@ -98,6 +98,32 @@ export function isMarketResearchReady(): boolean {
   return marketResearchColumnExists;
 }
 
+let businessPlansTableExists = false;
+
+export async function ensureBusinessPlansTable(): Promise<boolean> {
+  if (businessPlansTableExists) return true;
+  try {
+    const { error } = await supabaseAdmin.from("business_plans").select("id").limit(1);
+    if (error && (error.message.includes("does not exist") || error.code === "42P01")) {
+      console.log("business_plans table not found — please run supabase-schema-v5.sql in your Supabase SQL editor");
+      return false;
+    }
+    if (!error) {
+      console.log("business_plans table ready");
+      businessPlansTableExists = true;
+      return true;
+    }
+    return false;
+  } catch (err) {
+    console.log("business_plans table check error:", err);
+    return false;
+  }
+}
+
+export function isBusinessPlansReady(): boolean {
+  return businessPlansTableExists;
+}
+
 export async function verifyToken(authHeader: string | undefined): Promise<string> {
   if (!authHeader?.startsWith("Bearer ")) {
     throw new Error("Missing or invalid Authorization header");

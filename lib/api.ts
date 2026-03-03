@@ -355,6 +355,78 @@ export async function fetchBriefById(briefId: string, userApiKey?: string): Prom
   return res.json();
 }
 
+export interface BusinessPlanSummary {
+  id: string;
+  topic: string;
+  created_at: string;
+}
+
+export interface BusinessPlanResult {
+  id: string | null;
+  topic: string;
+  plan: any;
+  created_at: string;
+}
+
+export async function generateBusinessPlan(
+  topic: string,
+  intake: { target_market: string; target_audience: string; budget: string; timeline: string; revenue_model: string },
+  language?: string,
+  userApiKey?: string
+): Promise<BusinessPlanResult> {
+  const headers = await getAuthHeaders();
+  if (userApiKey) {
+    headers["X-User-Api-Key"] = userApiKey;
+  }
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/business-plan/generate", baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ topic, intake, language }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    if (res.status === 402) {
+      throw Object.assign(new Error(err.error || "premium_required"), { status: 402 });
+    }
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
+export async function fetchBusinessPlans(): Promise<BusinessPlanSummary[]> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/business-plans", baseUrl);
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  const data = await res.json();
+  return data.plans;
+}
+
+export async function fetchBusinessPlan(id: string): Promise<any> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL(`/api/business-plans/${id}`, baseUrl);
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
 export async function downloadBriefHtml(briefId: string): Promise<string> {
   const headers = await getAuthHeaders();
   const baseUrl = getApiUrl();

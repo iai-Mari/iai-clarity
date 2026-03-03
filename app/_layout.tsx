@@ -48,6 +48,7 @@ function RootLayoutNav() {
       <Stack.Screen name="paywall" />
       <Stack.Screen name="dashboard" />
       <Stack.Screen name="daily-brief" />
+      <Stack.Screen name="business-plan" />
     </Stack>
   );
 }

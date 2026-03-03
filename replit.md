@@ -20,7 +20,8 @@ app/
   onboarding.tsx     # 3-slide onboarding flow (first launch only)
   chat.tsx           # Chat screen (main thinking interface + voice input)
   daily-brief.tsx    # Daily Brief — AI-generated end-of-day intelligence brief
-  dashboard.tsx      # Topic Dashboard — ideas grouped by topic with timeline
+  dashboard.tsx      # Topic Dashboard — ideas grouped by topic with timeline + business plan trigger
+  business-plan.tsx  # Business Plan Generator — intake form, AI plan, branded PDF download
   recap.tsx          # Session history with topic filtering
   profile.tsx        # Profile/settings (name, email, plan, language, API key)
   paywall.tsx        # Paywall screen (shown when free limit reached)
@@ -45,6 +46,7 @@ constants/
 supabase-schema.sql    # SQL for sessions table
 supabase-schema-v2.sql # SQL for public.users (tier, language, name), triggers, monthly count
 supabase-schema-v3.sql # SQL for daily_briefs table (brief history)
+supabase-schema-v5.sql # SQL for business_plans table (plan storage)
 ```
 
 ## Setup
@@ -130,6 +132,24 @@ Frontend env vars (passed via Start Frontend workflow command):
 ### GET /api/daily-briefs/:id/download
 - Auth: Bearer token
 - Returns: branded HTML document with iAI watermark, dark theme, contact info (hello@get-iai.com)
+
+### POST /api/business-plan/generate
+- Auth: Bearer token
+- Body: `{ topic: string, intake: { target_market, target_audience, budget, timeline, revenue_model }, language?: string }`
+- Headers: `X-User-Api-Key` (optional, for own_key tier)
+- Returns: `{ id, topic, plan: {...planJSON}, created_at }`
+- Premium only (subscribed/own_key) — returns 402 for free tier
+- Plan structure: executive_summary, problem_solution, market_analysis, competitive_landscape, business_model, go_to_market, growth_strategy, financial_projections, timeline_milestones, risk_assessment, next_steps
+- Pulls all user sessions on topic + fresh web research, generates comprehensive plan
+- Saves to `business_plans` table (requires supabase-schema-v5.sql)
+
+### GET /api/business-plans
+- Auth: Bearer token
+- Returns: `{ plans: [{ id, topic, created_at }] }`
+
+### GET /api/business-plans/:id
+- Auth: Bearer token
+- Returns: full business plan record with plan_data and intake_answers
 
 ### GET /api/me
 - Auth: Bearer token
