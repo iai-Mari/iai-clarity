@@ -534,7 +534,7 @@ export default function ChatScreen() {
     const mvp = item.marketResearch.mvp_route;
     const topic = item.topic || "this idea";
     const shortDisplay = `${t("explore_mvp")}: ${topic}`;
-    const fullPrompt = `Let's dig deeper into the MVP for ${topic}. You mentioned "${mvp.approach}" — walk me through how to actually start this, step by step. What tools, costs, timeline, and requirements do I need? Give me the full MVP blueprint.`;
+    const fullPrompt = `Let's dig deeper into the MVP for ${topic}. You mentioned "${mvp.approach}" - walk me through how to actually start this, step by step. What tools, costs, timeline, and requirements do I need? Give me the full MVP blueprint.`;
 
     const userMsg: Message = {
       id: Date.now().toString() + "_user",

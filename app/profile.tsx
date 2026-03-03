@@ -206,7 +206,7 @@ export default function ProfileScreen() {
                 </View>
                 {profile?.tier === "free" && (
                   <Text style={styles.messagesText}>
-                    {profile.messages_this_month} / {profile.free_limit} — {10 - profile.messages_this_month} {t("free_messages_left")}
+                    {profile.messages_this_month} / {profile.free_limit} - {10 - profile.messages_this_month} {t("free_messages_left")}
                   </Text>
                 )}
               </View>

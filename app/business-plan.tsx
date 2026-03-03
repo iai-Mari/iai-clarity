@@ -46,7 +46,7 @@ function buildPdfHtml(plan: any, topic: string, t: (k: string) => string): strin
 
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>iAI Clarity \u2014 Business Plan: ${esc(topic)}</title>
+<title>iAI Clarity - Business Plan: ${esc(topic)}</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 *{margin:0;padding:0;box-sizing:border-box}
@@ -124,7 +124,7 @@ td{padding:10px 12px;border-bottom:1px solid #eee;color:#555;vertical-align:top;
   <div class="cover-title">${esc(plan.title || topic)}</div>
   <div class="cover-subtitle">Business Plan</div>
   <div class="cover-date">${dateStr}</div>
-  <div class="cover-confidential">Confidential \u2014 Prepared by iAI Technologies</div>
+  <div class="cover-confidential">Confidential - Prepared by iAI Technologies</div>
 </div>
 
 <div class="page">
@@ -312,7 +312,7 @@ export default function BusinessPlanScreen() {
         const { uri } = await Print.printToFileAsync({ html });
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
-          await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: `iAI Clarity — ${resolvedTopic}` });
+          await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: `iAI Clarity - ${resolvedTopic}` });
         } else {
           Alert.alert("Saved", `PDF saved to ${uri}`);
         }

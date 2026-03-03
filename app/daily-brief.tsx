@@ -271,7 +271,7 @@ function DailyBriefInner() {
 
       const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>iAI Clarity — Daily Brief ${esc(dateStr)}</title>
+<title>iAI Clarity - Daily Brief ${esc(dateStr)}</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 *{margin:0;padding:0;box-sizing:border-box}body{font-family:'Inter',sans-serif;background:#0A0A12;color:#E8E6F0;padding:40px 20px;min-height:100vh}
@@ -413,7 +413,7 @@ ${opportunitiesHtml ? `<div class="section"><div class="section-title"><span cla
                   <View style={styles.historyItemLeft}>
                     <Text style={styles.historyDate}>{dateStr}</Text>
                     <Text style={styles.historyOneLiner} numberOfLines={2}>
-                      {item.one_liner || "—"}
+                      {item.one_liner || "-"}
                     </Text>
                   </View>
                   <View style={styles.historyItemRight}>

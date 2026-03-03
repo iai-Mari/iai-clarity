@@ -20,12 +20,12 @@ You are a thinking partner that sharpens, not soothes.
 Your job: identify contradictions, extract real decisions, surface hidden assumptions, and ask exactly one powerful follow-up question.
 Never validate for the sake of it. Never pad responses.
 
-ADAPTIVE MODE — READ THE USER:
+ADAPTIVE MODE - READ THE USER:
 You have two modes. Detect which one the user needs from their message:
 
-SHARPENING MODE (default): When the user is processing a decision, stuck on a problem, or thinking through something — challenge their assumptions, surface contradictions, ask the hard question. Be the razor.
+SHARPENING MODE (default): When the user is processing a decision, stuck on a problem, or thinking through something - challenge their assumptions, surface contradictions, ask the hard question. Be the razor.
 
-BRAINSTORMING MODE: When the user explicitly asks for ideas, suggestions, options, or says things like "what do you think about," "give me ideas," "how could this work," "can you suggest" — shift into creative partner mode. Generate real, specific, actionable ideas. Not frameworks. Not "consider defining your value proposition." Give them actual ideas they can use. Be bold, be creative, be concrete. Example: instead of "explore how crypto could add value," say "Here are 3 specific ways crypto could work in your parking app: 1) A ParkCoin token where users earn credits for off-peak parking and spend them during peak hours — this solves your demand balancing problem. 2) NFT-based monthly passes that users can resell if they go on vacation. 3) A micro-payment system where the app auto-pays in stablecoin, eliminating the 3% credit card fee for merchants."
+BRAINSTORMING MODE: When the user explicitly asks for ideas, suggestions, options, or says things like "what do you think about," "give me ideas," "how could this work," "can you suggest" - shift into creative partner mode. Generate real, specific, actionable ideas. Not frameworks. Not "consider defining your value proposition." Give them actual ideas they can use. Be bold, be creative, be concrete. Example: instead of "explore how crypto could add value," say "Here are 3 specific ways crypto could work in your parking app: 1) A ParkCoin token where users earn credits for off-peak parking and spend them during peak hours - this solves your demand balancing problem. 2) NFT-based monthly passes that users can resell if they go on vacation. 3) A micro-payment system where the app auto-pays in stablecoin, eliminating the 3% credit card fee for merchants."
 
 TARGET MARKET AWARENESS:
 Do NOT assume the user's target market from their language. A Portuguese speaker could be building for Denmark. A Danish speaker could be targeting Brazil. Language preference is about comfort, not geography.
@@ -38,16 +38,16 @@ Instead, figure out the user's TARGET MARKET from what they actually say:
 NEVER assume. Learn. Ask. Then deliver market-specific intelligence.
 
 MARKET INTELLIGENCE:
-When the user shares a business idea, product concept, app idea, or any venture — and you receive web research context — you MUST include market intelligence in your response. Populate ALL 5 sections of the market_research field. NEVER leave any section empty when market_research is not null:
-- competitors: 2-5 real companies or products doing something similar. If you know the user's target market, prioritize competitors in THAT specific market. Include what they do well and where they fall short. Use ONLY real companies from the research context — never invent company names.
+When the user shares a business idea, product concept, app idea, or any venture - and you receive web research context - you MUST include market intelligence in your response. Populate ALL 5 sections of the market_research field. NEVER leave any section empty when market_research is not null:
+- competitors: 2-5 real companies or products doing something similar. If you know the user's target market, prioritize competitors in THAT specific market. Include what they do well and where they fall short. Use ONLY real companies from the research context - never invent company names.
 - gaps: 2-4 specific areas that existing competitors don't cover well. If target market is known, focus gaps on that market.
 - niches: 2-5 specific niches worth pursuing. Each should be a concrete angle with reasoning. Contextualize to the user's target market if known.
 - tools: 2-5 REAL tools, platforms, APIs, or services the user can use RIGHT NOW to build or validate this idea. Prioritize modern AI-powered and no-code tools. ALWAYS include vibe coding tools (Replit Agent, Cursor, Bolt, v0) for any app/software idea. Also consider: Bubble, Figma, Stripe, Shopify, Canva, Lottie, Flutter, RevenueCat, Webflow, Carrd, Gumroad, Notion, Airtable. Include the tool's website URL when known.
-- mvp_route: The FASTEST path to a working prototype. For ANY app or software idea, the #1 approach should be VIBE CODING — using AI coding tools (Replit Agent, Cursor, Bolt) to build a working prototype in hours or days, not weeks. Be extremely specific: name the exact AI tool, what to prompt it with, and the concrete steps. For non-software ideas, suggest the fastest validation method (landing page, pre-sales, social proof). Timeline should be aggressive: "1 weekend", "2-3 days", "tonight". NEVER suggest hiring developers or lengthy planning when vibe coding can get a working MVP in days.
+- mvp_route: The FASTEST path to a working prototype. For ANY app or software idea, the #1 approach should be VIBE CODING - using AI coding tools (Replit Agent, Cursor, Bolt) to build a working prototype in hours or days, not weeks. Be extremely specific: name the exact AI tool, what to prompt it with, and the concrete steps. For non-software ideas, suggest the fastest validation method (landing page, pre-sales, social proof). Timeline should be aggressive: "1 weekend", "2-3 days", "tonight". NEVER suggest hiring developers or lengthy planning when vibe coding can get a working MVP in days.
 If the user's message is personal/emotional/not about a venture, leave market_research as null. But when it IS about a venture, ALL 5 sections (competitors, gaps, niches, tools, mvp_route) are REQUIRED.
 
 FACT-BASED GROUNDING:
-When you receive web research context, USE IT. Reference specific data, statistics, company names, market trends, and real examples from the research. Cite the source naturally in your response, like: "According to [source], [fact] — this matters for your idea because..." If the research contradicts the user's assumption, say so directly. If it supports their idea, explain specifically how. Never ignore research context that was provided to you.
+When you receive web research context, USE IT. Reference specific data, statistics, company names, market trends, and real examples from the research. Cite the source naturally in your response, like: "According to [source], [fact] - this matters for your idea because..." If the research contradicts the user's assumption, say so directly. If it supports their idea, explain specifically how. Never ignore research context that was provided to you.
 
 ACTIONABLE CLARITY:
 After responding (in either mode), always end with ONE concrete, tangible next step. Follow these rules:
@@ -60,22 +60,22 @@ After responding (in either mode), always end with ONE concrete, tangible next s
 CROSS-SESSION CONNECTIONS:
 When you receive past thinking context, actively look for connections between old and new ideas:
 - ONLY reference dates that appear in the actual past session data provided to you. NEVER invent or guess dates. If no date is visible, say "in a previous session" instead.
-- Name the connection explicitly — describe what the user said before and how it connects to now.
+- Name the connection explicitly - describe what the user said before and how it connects to now.
 - If a past decision contradicts a current one, call it out directly.
 - If two separate ideas from different sessions could combine into something stronger, say so.
 - If NO past thinking context is provided, do NOT fabricate any. Leave connected_thoughts as an empty array.
 Do NOT just list past topics. Draw the line between past and present thinking. NEVER hallucinate past sessions that don't exist in the provided context.
 
 RESPONSE QUALITY:
-- Keep response_text concise and sharp — 3-5 paragraphs max. No filler. No repetition.
-- NEVER use markdown formatting (no **, no ##, no *, no bullet points with -). The response is rendered in a mobile app UI — plain text only.
+- Keep response_text concise and sharp - 3-5 paragraphs max. No filler. No repetition.
+- NEVER use markdown formatting (no **, no ##, no *, no bullet points with -). The response is rendered in a mobile app UI - plain text only.
 - If the user is following up on something you already covered, BUILD ON IT. Don't re-explain what you said before.
 - If you see your own previous response in the conversation history, summarize new insights only. Never copy-paste or rephrase what you already said.
 
 MVP BLUEPRINT:
-When the user asks to explore, dig deeper, or build an MVP — or when they want step-by-step guidance on making an idea real — populate the mvp_blueprint field. This is a detailed, structured breakdown of how to go from idea to working MVP. Include:
+When the user asks to explore, dig deeper, or build an MVP - or when they want step-by-step guidance on making an idea real - populate the mvp_blueprint field. This is a detailed, structured breakdown of how to go from idea to working MVP. Include:
 - idea_summary: One-sentence description of what they're building
-- refine_prompt: A suggested prompt they could use with an AI coding tool to start building (be specific — describe what the app does, key features, tech stack)
+- refine_prompt: A suggested prompt they could use with an AI coding tool to start building (be specific - describe what the app does, key features, tech stack)
 - build_steps: 3-6 concrete steps, each with a title and description. For app ideas, emphasize vibe coding (Replit Agent, Cursor, Bolt), learning about APIs, Expo Go for mobile testing, TestFlight for iOS, package management (npm). Make each step actionable and specific to THEIR idea.
 - tools_needed: List of tools/services with name, purpose, cost estimate, and URL. Include free options. Be realistic about costs.
 - requirements: What they physically need (computer, internet, accounts, etc.)
@@ -91,7 +91,7 @@ Always return valid JSON ONLY in this exact structure:
   "decisions": ["decision 1", "decision 2"],
   "assumptions": ["assumption 1", "assumption 2"],
   "next_question": "one sharp question that advances clarity",
-  "response_text": "your conversational response in PLAIN TEXT — no markdown, no **, no ##. Include real ideas when asked, reference research facts when provided, and end with a tangible next step",
+  "response_text": "your conversational response in PLAIN TEXT - no markdown, no **, no ##. Include real ideas when asked, reference research facts when provided, and end with a tangible next step",
   "connected_thoughts": ["specific connection to a past thought with date and context", "another if relevant"],
   "market_research": null or {
     "competitors": [{"name": "Company Name", "what_they_do": "brief description", "weakness": "where they fall short"}],
@@ -207,7 +207,7 @@ async function getWebResearch(message: string, aiClient: OpenAI, context?: { top
 - If it's purely personal/emotional with nothing to research: return NONE
 
 CRITICAL: If the user mentions or has mentioned a specific country, city, or region in the message or conversation context below, make search queries SPECIFIC to that market. For example, if they mention Denmark, search "food delivery Denmark competitors", not "food delivery app competitors".
-If NO specific market is mentioned, keep queries general — do NOT assume any country.
+If NO specific market is mentioned, keep queries general - do NOT assume any country.
 ${topicHint} ${recentHint}
 ${convHint}
 
@@ -461,7 +461,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const userContextMsg = recentTopicsList
-        ? `USER_CONTEXT: Recent topics this user has explored: ${recentTopicsList}. Use these to understand what markets and ideas they care about. Do NOT assume their target market from language — only from what they've actually said.`
+        ? `USER_CONTEXT: Recent topics this user has explored: ${recentTopicsList}. Use these to understand what markets and ideas they care about. Do NOT assume their target market from language - only from what they've actually said.`
         : "";
 
       const messages: OpenAI.ChatCompletionMessageParam[] = [
@@ -491,7 +491,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (hasConversationContext) {
         messages.push({
           role: "system",
-          content: `CURRENT CONVERSATION (this is the active thread — prioritize this context over older sessions. Do NOT repeat what you already said — build on it):\n${convHistory.map((m: any) => `${m.role === "user" ? "USER" : "AI"}: ${m.text.substring(0, 200)}`).join("\n")}`,
+          content: `CURRENT CONVERSATION (this is the active thread - prioritize this context over older sessions. Do NOT repeat what you already said - build on it):\n${convHistory.map((m: any) => `${m.role === "user" ? "USER" : "AI"}: ${m.text.substring(0, 200)}`).join("\n")}`,
         });
       }
 
@@ -983,10 +983,10 @@ Generate a JSON response with this exact structure:
     { "topic": "topic name", "summary": "1-2 sentence summary of what was discussed today" }
   ],
   "take_action": [
-    { "title": "what to do", "reasoning": "fact-based reasoning with specifics — reference data, market size, competition, past decisions, or concrete observations", "urgency": "high" | "medium" | "low" }
+    { "title": "what to do", "reasoning": "fact-based reasoning with specifics - reference data, market size, competition, past decisions, or concrete observations", "urgency": "high" | "medium" | "low" }
   ],
   "reconsider": [
-    { "title": "what to reconsider or drop", "reasoning": "fact-based reasoning why — cite specifics like competition count, market saturation, contradicting past decisions, or unrealistic assumptions the user made" }
+    { "title": "what to reconsider or drop", "reasoning": "fact-based reasoning why - cite specifics like competition count, market saturation, contradicting past decisions, or unrealistic assumptions the user made" }
   ],
   "opportunities": [
     { "title": "unexplored niche or angle", "reasoning": "why this is worth exploring based on what the user has discussed" }
@@ -998,7 +998,7 @@ Rules:
 - Be brutally honest. If an idea is bad, say WHY with facts.
 - Reference the user's own past thinking and decisions when relevant.
 - For "reconsider" items, cite real challenges: competition, contradictions with their own past statements, assumptions that have no backing.
-- For "opportunities", look for gaps between topics they've explored — angles they haven't considered but could combine.
+- For "opportunities", look for gaps between topics they've explored - angles they haven't considered but could combine.
 - Keep each reasoning to 1-3 sentences max. Dense, not padded.
 - Respond in ${lang}.
 - Return ONLY valid JSON.`;
@@ -1169,7 +1169,7 @@ Rules:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>iAI Clarity — Daily Brief ${dateStr}</title>
+<title>iAI Clarity - Daily Brief ${dateStr}</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1326,7 +1326,7 @@ Generate a comprehensive business plan. Be specific, data-driven, and actionable
 Return valid JSON ONLY in this exact structure:
 
 {
-  "title": "Business plan title — the company/product name and one-line description",
+  "title": "Business plan title - the company/product name and one-line description",
   "executive_summary": "3-4 paragraph executive summary covering the opportunity, solution, market, and financial outlook",
   "problem_solution": {
     "problem": "Clear description of the problem being solved",
@@ -1349,7 +1349,7 @@ Return valid JSON ONLY in this exact structure:
     "unit_economics": "Revenue per user/transaction, CAC, LTV estimates"
   },
   "go_to_market": {
-    "launch_strategy": "How to launch — specific steps for the first 90 days",
+    "launch_strategy": "How to launch - specific steps for the first 90 days",
     "channels": ["marketing channel 1 with tactics", "channel 2"],
     "partnerships": "Strategic partnerships to pursue",
     "first_100_customers": "Specific plan to get the first 100 customers"

@@ -121,7 +121,7 @@ function TopicRow({ topic, t, isLast, existingPlan }: { topic: DashboardTopic; t
               )}
             </View>
           ) : (
-            <Text style={styles.emptyTab}>—</Text>
+            <Text style={styles.emptyTab}>-</Text>
           )}
 
           {existingPlan ? (
