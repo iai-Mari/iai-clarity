@@ -533,9 +533,59 @@ export default function ChatScreen() {
     if (!item.marketResearch?.mvp_route || sending) return;
     const mvp = item.marketResearch.mvp_route;
     const topic = item.topic || "this idea";
-    const prompt = `Let's dig deeper into the MVP for ${topic}. You mentioned "${mvp.approach}" — walk me through how to actually start this, step by step. What do I do first?`;
-    handleSend(prompt);
-  }, [handleSend, sending]);
+    const shortDisplay = `${t("explore_mvp")}: ${topic}`;
+    const fullPrompt = `Let's dig deeper into the MVP for ${topic}. You mentioned "${mvp.approach}" — walk me through how to actually start this, step by step. What tools, costs, timeline, and requirements do I need? Give me the full MVP blueprint.`;
+
+    const userMsg: Message = {
+      id: Date.now().toString() + "_user",
+      role: "user",
+      text: shortDisplay,
+    };
+    setMessages((prev) => [userMsg, ...prev]);
+    setSending(true);
+
+    (async () => {
+      try {
+        let userApiKey: string | undefined;
+        if (Platform.OS !== "web") {
+          const key = await SecureStore.getItemAsync("openai_api_key");
+          if (key) userApiKey = key;
+        }
+        const currentMsgs = messages;
+        const convHist = [userMsg, ...currentMsgs]
+          .slice(0, 6)
+          .reverse()
+          .map((m) => ({ role: m.role, text: m.text.substring(0, 200), ...(m.topic ? { topic: m.topic } : {}) }));
+        const res: ChatResponse = await sendMessage(fullPrompt, userApiKey, convHist);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        const aiMsg: Message = {
+          id: Date.now().toString() + "_ai",
+          role: "ai",
+          text: res.response_text,
+          question: res.next_question,
+          topic: res.topic,
+          connectedThoughts: res.connected_thoughts ?? [],
+          marketResearch: res.market_research ?? null,
+          mvpBlueprint: res.mvp_blueprint ?? null,
+        };
+        setMessages((prev) => [aiMsg, ...prev]);
+      } catch (err: any) {
+        if (err.status === 402) {
+          router.push("/paywall");
+          return;
+        }
+        const errMsg: Message = {
+          id: Date.now().toString() + "_err",
+          role: "ai",
+          text: err.message || "Something went wrong. Try again.",
+        };
+        setMessages((prev) => [errMsg, ...prev]);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      } finally {
+        setSending(false);
+      }
+    })();
+  }, [handleSend, sending, messages, t]);
 
   const renderItem = useCallback(({ item }: { item: Message }) => {
     if (item.role === "user") return <UserBubble text={item.text} />;
@@ -612,6 +662,10 @@ export default function ChatScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
+          initialNumToRender={5}
+          maxToRenderPerBatch={3}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS !== "web"}
         />
       )}
 
