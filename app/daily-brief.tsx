@@ -297,10 +297,10 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#fff;colo
 .one-liner{background:#f8f8f8;border-left:3px solid #7B68EE;padding:20px 24px;margin-bottom:32px;border-radius:0 4px 4px 0}
 .one-liner-text{font-size:15px;font-weight:600;color:#1a1a1a;line-height:1.6;font-style:italic}
 
-h2{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#000;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid #000}
+h2{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#000;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid #000;page-break-after:avoid}
 h2 .accent{display:inline-block;width:10px;height:2px;background:#7B68EE;margin-right:8px;vertical-align:middle}
 
-.chapter{page-break-inside:avoid;margin-bottom:28px}
+.chapter{margin-bottom:28px}
 .section{margin-bottom:4px}
 .section p{font-size:13px;color:#444;line-height:1.8;margin-bottom:8px}
 

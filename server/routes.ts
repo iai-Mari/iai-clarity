@@ -1195,13 +1195,14 @@ Rules:
   .one-liner { background: #f8f8f8; border-left: 3px solid #7B68EE; padding: 20px 24px; margin-bottom: 32px; border-radius: 0 4px 4px 0; }
   .one-liner-text { font-size: 15px; font-weight: 600; color: #1a1a1a; line-height: 1.6; font-style: italic; }
 
-  h2 { font-size: 11px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: #000; margin: 36px 0 16px; padding-bottom: 8px; border-bottom: 2px solid #000; }
+  h2 { font-size: 11px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: #000; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid #000; page-break-after: avoid; }
   h2 .accent { display: inline-block; width: 10px; height: 2px; background: #7B68EE; margin-right: 8px; vertical-align: middle; }
 
-  .section { margin-bottom: 24px; }
+  .chapter { margin-bottom: 28px; }
+  .section { margin-bottom: 4px; }
   .section p { font-size: 13px; color: #444; line-height: 1.8; margin-bottom: 8px; }
 
-  .sub-block { background: #f8f8f8; border-left: 3px solid #e0e0e0; padding: 16px 20px; margin: 12px 0; border-radius: 0 4px 4px 0; }
+  .sub-block { background: #f8f8f8; border-left: 3px solid #e0e0e0; padding: 14px 18px; margin: 10px 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
   .sub-block.accent { border-left-color: #7B68EE; }
   .sub-label { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; color: #1a1a1a; margin-bottom: 6px; }
   .sub-label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
@@ -1249,10 +1250,10 @@ Rules:
 
 ${brief.one_liner ? `<div class="one-liner"><div class="one-liner-text">${brief.one_liner}</div></div>` : ""}
 
-${topicsHtml ? `<h2><span class="accent"></span>What You Discussed</h2><div class="section">${topicsHtml}</div>` : ""}
-${actionsHtml ? `<h2><span class="accent"></span>Take Action</h2><div class="section">${actionsHtml}</div>` : ""}
-${reconsiderHtml ? `<h2><span class="accent"></span>Reconsider or Drop</h2><div class="section">${reconsiderHtml}</div>` : ""}
-${opportunitiesHtml ? `<h2><span class="accent"></span>Opportunities Spotted</h2><div class="section">${opportunitiesHtml}</div>` : ""}
+${topicsHtml ? `<div class="chapter"><h2><span class="accent"></span>What You Discussed</h2><div class="section">${topicsHtml}</div></div>` : ""}
+${actionsHtml ? `<div class="chapter"><h2><span class="accent"></span>Take Action</h2><div class="section">${actionsHtml}</div></div>` : ""}
+${reconsiderHtml ? `<div class="chapter"><h2><span class="accent"></span>Reconsider or Drop</h2><div class="section">${reconsiderHtml}</div></div>` : ""}
+${opportunitiesHtml ? `<div class="chapter"><h2><span class="accent"></span>Opportunities Spotted</h2><div class="section">${opportunitiesHtml}</div></div>` : ""}
 
 <div class="footer">
   <div class="footer-brand">iAI<span class="tm">\u2122</span> Clarity</div>

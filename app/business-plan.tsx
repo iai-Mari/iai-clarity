@@ -95,8 +95,8 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#fff;colo
 .page-header-logo .tm{font-size:7px;color:#999;vertical-align:super}
 .page-header-right{font-size:9px;font-weight:500;color:#999;letter-spacing:0.5px;text-transform:uppercase}
 
-.chapter{page-break-inside:avoid;margin-bottom:28px}
-h2{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#000;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid #000}
+.chapter{margin-bottom:28px}
+h2{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#000;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid #000;page-break-after:avoid}
 h2 .accent{display:inline-block;width:10px;height:2px;background:#7B68EE;margin-right:8px;vertical-align:middle}
 h2 .sec-num{color:#7B68EE;margin-right:6px}
 
