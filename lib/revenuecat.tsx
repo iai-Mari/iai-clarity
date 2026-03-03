@@ -53,7 +53,8 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
 
         setInitialized(true);
       } catch (err) {
-        console.warn("RevenueCat init failed:", err);
+        console.warn("RevenueCat init skipped (expected in Expo Go):", err);
+        setInitialized(true);
         setLoading(false);
       }
     };

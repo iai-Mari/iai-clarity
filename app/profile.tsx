@@ -258,7 +258,7 @@ export default function ProfileScreen() {
                     onPress={() => handleLanguageChange(lang)}
                   >
                     <Text style={[styles.langBtnText, language === lang && styles.langBtnTextActive]}>
-                      {{ en: "English", pt: "Portugues", es: "Espanol", da: "Dansk" }[lang]}
+                      {{ en: "English", pt: "Portugu\u00eas", es: "Espa\u00f1ol", da: "Dansk" }[lang]}
                     </Text>
                   </Pressable>
                 ))}
