@@ -1443,7 +1443,16 @@ CRITICAL RULES FOR ACCURACY:
 - When citing market sizes, growth rates, or financial figures, note the source if available from the research (e.g., "according to [source]").
 - For ALL financial projections (startup_costs, monthly_costs, revenue_forecast, break_even, year_1_summary): every number MUST include a brief explanation of how it was calculated or what it is based on. Example: "DKK 200,000 startup costs, broken down as follows: marketing DKK 50,000 (based on average digital marketing spend for wellness startups in Scandinavia), venue rental DKK 80,000 (6 months at DKK 13,000/month based on Copenhagen coworking rates), inventory DKK 40,000, legal/registration DKK 30,000." If no comparable data exists, clearly state the projection is an estimate and explain the reasoning.
 - Do NOT use markdown formatting (no **, no ##, no *, no bullet points with -). Use plain text only.
-- Do NOT use em dashes. Use regular hyphens (-) only.${langInstruction}
+- Do NOT use em dashes. Use regular hyphens (-) only.
+
+CRITICAL BUDGET RULES:
+- The user's stated BUDGET RANGE is the absolute ceiling for all cost recommendations. If the user says $200, NEVER suggest spending thousands on developers, agencies, or services.
+- ALL financial projections, startup costs, and recommendations MUST fit within the stated budget. If the budget is low, focus entirely on free/low-cost tools, no-code platforms, DIY approaches, and bootstrap strategies.
+- For low budgets (under $1,000): Recommend free tools (Canva, Replit, Wix, Carrd, social media, ChatGPT, free tiers of SaaS), sweat equity, and organic growth. Do NOT suggest hiring freelancers or paid services that exceed the budget.
+- For medium budgets ($1,000-$10,000): Suggest a mix of affordable tools and selective paid services, but always stay within the budget range.
+- For higher budgets ($10,000+): Professional services and paid tools are appropriate.
+- When calculating startup costs, monthly costs, and all financial projections, use the budget as the constraint. The total startup costs MUST NOT exceed the stated budget.
+- Always provide a "bootstrap path" that shows how to start with minimal money, even if the user has a higher budget.${langInstruction}
 
 Return valid JSON ONLY in this exact structure:
 
