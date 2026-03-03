@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -52,6 +52,48 @@ function SectionHeader({ icon, title, count, color }: { icon: string; title: str
         <Text style={[styles.sectionCountText, { color }]}>{count}</Text>
       </View>
     </View>
+  );
+}
+
+function OpportunityCard({ item, t }: { item: { title: string; reasoning: string; how_spotted?: string; action_steps?: string }; t: (k: string) => string }) {
+  const [expanded, setExpanded] = useState(false);
+  const hasDetails = !!(item.how_spotted || item.action_steps);
+
+  return (
+    <Pressable
+      onPress={() => { if (hasDetails) setExpanded(!expanded); }}
+      style={[styles.card, styles.opportunityCard, hasDetails && styles.cardTappable]}
+    >
+      <View style={styles.cardTitleRow}>
+        <Text style={[styles.cardTitle, { flex: 1 }]}>{item.title}</Text>
+        {hasDetails && (
+          <Feather name={expanded ? "chevron-up" : "chevron-down"} size={16} color="#64B5F6" />
+        )}
+      </View>
+      <Text style={styles.cardBody}>{item.reasoning}</Text>
+      {expanded && (
+        <View style={styles.opportunityDetails}>
+          {item.how_spotted && (
+            <View style={styles.detailBlock}>
+              <View style={styles.detailLabelRow}>
+                <Feather name="eye" size={12} color="#64B5F6" />
+                <Text style={styles.detailLabel}>{t("brief_how_spotted")}</Text>
+              </View>
+              <Text style={styles.detailText}>{item.how_spotted}</Text>
+            </View>
+          )}
+          {item.action_steps && (
+            <View style={styles.detailBlock}>
+              <View style={styles.detailLabelRow}>
+                <Feather name="check-circle" size={12} color="#6BCB77" />
+                <Text style={styles.detailLabel}>{t("brief_action_steps")}</Text>
+              </View>
+              <Text style={styles.detailText}>{item.action_steps}</Text>
+            </View>
+          )}
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -150,10 +192,7 @@ function BriefContent({ data, t, insets, onRefresh, refreshing, onDownload, down
         <View style={styles.section}>
           <SectionHeader icon="compass" title={t("brief_opportunities")} count={brief.opportunities.length} color="#64B5F6" />
           {brief.opportunities.map((item, i) => (
-            <View key={i} style={[styles.card, styles.opportunityCard]}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardBody}>{item.reasoning}</Text>
-            </View>
+            <OpportunityCard key={i} item={item} t={t} />
           ))}
         </View>
       )}
@@ -328,7 +367,7 @@ h2 .accent{display:inline-block;width:10px;height:2px;background:#7B68EE;margin-
 @media print{
   .cover{background:#000 !important}
 }
-@page{margin:20mm 15mm;size:A4}
+@page{margin:20mm;size:A4}
 @page:first{margin:0}
 </style></head><body>
 
@@ -708,6 +747,38 @@ const styles = StyleSheet.create({
   },
   opportunityCard: {
     borderColor: "rgba(100,181,246,0.15)",
+  },
+  cardTappable: {
+    cursor: "pointer" as any,
+  },
+  opportunityDetails: {
+    marginTop: 12,
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(100,181,246,0.1)",
+    paddingTop: 12,
+  },
+  detailBlock: {
+    gap: 4,
+  },
+  detailLabelRow: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 6,
+  },
+  detailLabel: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#64B5F6",
+    letterSpacing: 0.3,
+    textTransform: "uppercase" as const,
+  },
+  detailText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: Colors.TEXT_PRIMARY,
+    lineHeight: 20,
+    paddingLeft: 18,
   },
   cardTitleRow: {
     flexDirection: "row",

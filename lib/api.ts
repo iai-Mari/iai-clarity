@@ -287,7 +287,7 @@ export interface DailyBriefResponse {
     topics_discussed: { topic: string; summary: string }[];
     take_action: { title: string; reasoning: string; urgency: "high" | "medium" | "low" }[];
     reconsider: { title: string; reasoning: string }[];
-    opportunities: { title: string; reasoning: string }[];
+    opportunities: { title: string; reasoning: string; how_spotted?: string; action_steps?: string }[];
     one_liner: string;
   };
 }

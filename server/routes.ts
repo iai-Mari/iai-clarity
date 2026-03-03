@@ -1068,16 +1068,18 @@ Generate a JSON response with this exact structure:
     { "title": "what to reconsider or drop", "reasoning": "fact-based reasoning why - cite specifics like competition count, market saturation, contradicting past decisions, or unrealistic assumptions the user made" }
   ],
   "opportunities": [
-    { "title": "unexplored niche or angle", "reasoning": "why this is worth exploring based on what the user has discussed" }
+    { "title": "unexplored niche or angle", "reasoning": "why this is worth exploring based on what the user has discussed", "how_spotted": "explain what pattern, gap, or connection in the user's conversations led you to identify this opportunity", "action_steps": "2-3 concrete next steps the user can take to explore or validate this opportunity" }
   ],
   "one_liner": "A single sharp sentence summarizing the day's thinking progress"
 }
 
 Rules:
+- CRITICAL: No contradictions between sections. If a topic appears in "take_action", it MUST NOT appear in "reconsider". If you recommend dropping something, do NOT also recommend acting on it. Review all sections for consistency before responding.
+- A topic can only appear in ONE of: take_action, reconsider, or opportunities. Choose the most appropriate one.
 - Be brutally honest. If an idea is bad, say WHY with facts.
 - Reference the user's own past thinking and decisions when relevant.
 - For "reconsider" items, cite real challenges: competition, contradictions with their own past statements, assumptions that have no backing.
-- For "opportunities", look for gaps between topics they've explored - angles they haven't considered but could combine.
+- For "opportunities", explain HOW you spotted the opportunity (what pattern or gap you noticed) and give concrete action steps to explore it.
 - Keep each reasoning to 1-3 sentences max. Dense, not padded.
 - Respond in ${lang}.
 - Return ONLY valid JSON.`;
@@ -1304,7 +1306,7 @@ Rules:
     .section, .sub-block { page-break-inside: avoid; }
     .footer { page-break-before: always; }
   }
-  @page { margin: 20mm 15mm; size: A4; }
+  @page { margin: 20mm; size: A4; }
   @page:first { margin: 0; }
 </style>
 </head>

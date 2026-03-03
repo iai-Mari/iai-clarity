@@ -142,7 +142,7 @@ td{padding:10px 12px;border-bottom:1px solid #eee;color:#555;vertical-align:top;
 @media print{
   .cover{background:#000 !important}
 }
-@page{margin:20mm 15mm;size:A4}
+@page{margin:20mm;size:A4}
 @page:first{margin:0}
 </style></head><body>
 
