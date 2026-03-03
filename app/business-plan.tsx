@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  Keyboard,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -284,81 +286,94 @@ export default function BusinessPlanScreen() {
       </View>
 
       {phase === "intake" && (
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 24) }]}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.topicBanner}>
-            <Feather name="briefcase" size={16} color="#C8B4FF" />
-            <Text style={styles.topicBannerText}>{topic}</Text>
-          </View>
-
-          <Text style={styles.intakeTitle}>{t("bplan_intake_title")}</Text>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>{t("bplan_target_market")}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={targetMarket}
-              onChangeText={setTargetMarket}
-              placeholder={t("bplan_target_market_placeholder")}
-              placeholderTextColor={Colors.TEXT_MUTED}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>{t("bplan_target_audience")}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={targetAudience}
-              onChangeText={setTargetAudience}
-              placeholder={t("bplan_target_audience_placeholder")}
-              placeholderTextColor={Colors.TEXT_MUTED}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>{t("bplan_budget")}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={budget}
-              onChangeText={setBudget}
-              placeholder={t("bplan_budget_placeholder")}
-              placeholderTextColor={Colors.TEXT_MUTED}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>{t("bplan_timeline")}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={timeline}
-              onChangeText={setTimeline}
-              placeholder={t("bplan_timeline_placeholder")}
-              placeholderTextColor={Colors.TEXT_MUTED}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>{t("bplan_revenue_model")}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={revenueModel}
-              onChangeText={setRevenueModel}
-              placeholder={t("bplan_revenue_model_placeholder")}
-              placeholderTextColor={Colors.TEXT_MUTED}
-            />
-          </View>
-
-          <Pressable
-            style={({ pressed }) => [styles.generateBtn, { opacity: pressed ? 0.8 : 1 }]}
-            onPress={handleGenerate}
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <ScrollView
+            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 60) }]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
           >
-            <Feather name="file-text" size={16} color="#fff" />
-            <Text style={styles.generateBtnText}>{t("bplan_submit")}</Text>
-          </Pressable>
-        </ScrollView>
+            <View style={styles.topicBanner}>
+              <Feather name="briefcase" size={16} color="#C8B4FF" />
+              <Text style={styles.topicBannerText}>{topic}</Text>
+            </View>
+
+            <Text style={styles.intakeTitle}>{t("bplan_intake_title")}</Text>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>{t("bplan_target_market")}</Text>
+              <TextInput
+                style={styles.fieldInput}
+                value={targetMarket}
+                onChangeText={setTargetMarket}
+                placeholder={t("bplan_target_market_placeholder")}
+                placeholderTextColor={Colors.TEXT_MUTED}
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>{t("bplan_target_audience")}</Text>
+              <TextInput
+                style={styles.fieldInput}
+                value={targetAudience}
+                onChangeText={setTargetAudience}
+                placeholder={t("bplan_target_audience_placeholder")}
+                placeholderTextColor={Colors.TEXT_MUTED}
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>{t("bplan_budget")}</Text>
+              <TextInput
+                style={styles.fieldInput}
+                value={budget}
+                onChangeText={setBudget}
+                placeholder={t("bplan_budget_placeholder")}
+                placeholderTextColor={Colors.TEXT_MUTED}
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>{t("bplan_timeline")}</Text>
+              <TextInput
+                style={styles.fieldInput}
+                value={timeline}
+                onChangeText={setTimeline}
+                placeholder={t("bplan_timeline_placeholder")}
+                placeholderTextColor={Colors.TEXT_MUTED}
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>{t("bplan_revenue_model")}</Text>
+              <TextInput
+                style={styles.fieldInput}
+                value={revenueModel}
+                onChangeText={setRevenueModel}
+                placeholder={t("bplan_revenue_model_placeholder")}
+                placeholderTextColor={Colors.TEXT_MUTED}
+                returnKeyType="done"
+                onSubmitEditing={Keyboard.dismiss}
+              />
+            </View>
+
+            <Pressable
+              style={({ pressed }) => [styles.generateBtn, { opacity: pressed ? 0.8 : 1 }]}
+              onPress={() => { Keyboard.dismiss(); handleGenerate(); }}
+            >
+              <Feather name="file-text" size={16} color="#fff" />
+              <Text style={styles.generateBtnText}>{t("bplan_submit")}</Text>
+            </Pressable>
+          </ScrollView>
+        </TouchableWithoutFeedback>
       )}
 
       {phase === "generating" && (
