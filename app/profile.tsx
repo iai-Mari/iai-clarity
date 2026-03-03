@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
   },
   langBtnText: {
     fontFamily: "Inter_500Medium",
-    fontSize: 14,
+    fontSize: 12,
     color: Colors.TEXT_SECONDARY,
   },
   langBtnTextActive: {
