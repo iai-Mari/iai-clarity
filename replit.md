@@ -30,6 +30,7 @@ lib/
   supabase.ts        # Supabase client (anon key, AsyncStorage sessions)
   auth-context.tsx   # Auth context/provider
   locale-context.tsx # Language/locale context (EN/PT/ES/DA detection, priceString)
+  revenuecat.tsx     # RevenueCat provider (purchases, entitlements, customer info)
   i18n.ts            # All UI translations (English, Portuguese, Spanish, Danish)
   api.ts             # API calls to backend (chat, recap, transcribe, profile)
   query-client.ts    # React Query client + apiRequest helper
@@ -67,6 +68,8 @@ And create the `match_sessions` RPC function (see Prompt 4).
 - `SUPABASE_SERVICE_ROLE_KEY` — Supabase service role key (backend only)
 - `SUPABASE_ANON_KEY` — Supabase anon/public key
 - `AI_INTEGRATIONS_OPENAI_API_KEY` / `AI_INTEGRATIONS_OPENAI_BASE_URL` — set by Replit AI Integration
+- `EXPO_PUBLIC_REVENUECAT_API_KEY` — RevenueCat API key (client-side, for SDK init)
+- `REVENUECAT_WEBHOOK_SECRET` — Secret for validating RevenueCat webhook requests (server-side)
 
 Frontend env vars (passed via Start Frontend workflow command):
 - `EXPO_PUBLIC_SUPABASE_URL`
@@ -169,11 +172,12 @@ Frontend env vars (passed via Start Frontend workflow command):
 
 ## Features
 
-- **Three-Tier Access**: Free (10 msgs/month), Subscribed (unlimited, manual payment), Own API Key (unlimited, user's key)
+- **Three-Tier Access**: Free (10 msgs/month), Subscribed (unlimited, via RevenueCat IAP), Own API Key (unlimited, user's key)
+- **RevenueCat Integration**: SDK for in-app purchases (react-native-purchases + react-native-purchases-ui). Provider in lib/revenuecat.tsx wraps the app. Paywall uses RevenueCatUI.presentPaywallIfNeeded. Customer Center for managing subscriptions. Webhook at POST /api/webhooks/revenuecat syncs subscription state with server DB. Entitlement: "iAI Technologies Premium". Products: monthly, yearly.
 - **Trilingual**: English, Portuguese, and Danish. Language detected from device, overridable in profile.
 - **Onboarding**: 3-slide intro shown on first launch, before login.
 - **Profile Page**: Accessible by tapping iAI logo. Shows email, editable name, plan info, language toggle, API key input, upgrade button, sign out.
-- **Paywall**: Shown when free limit hit (402 from backend). Three cards: Subscribe, BYOK, Stay Free. Subscribe opens payment modal with Denmark/Brazil/Other tabs.
+- **Paywall**: Shown when free limit hit (402 from backend). Three cards: Subscribe (opens RevenueCat paywall), BYOK, Stay Free. Restore Purchases link at bottom. Already-subscribed users see confirmation screen.
 - **File Upload**: Tap paperclip icon to upload PDFs, images, audio, or text files. Content is extracted (PDF text, image OCR, audio transcription), summarized by AI, and stored to memory/dashboard. Supports all file types.
 - **Daily Brief**: End-of-day intelligence brief. Accessible via sun icon in chat header. Analyzes all conversations from today against full history. Shows: topics discussed, actionable items (with urgency), things to reconsider/drop (with fact-based reasoning), and opportunities spotted. Responds in user's language. Briefs are saved to `daily_briefs` table — browse past briefs via archive icon. Download any brief as a branded HTML report with iAI watermark and contact info (hello@get-iai.com).
 - **Topic Dashboard**: Groups sessions by topic, shows ideas/decisions/assumptions per topic with visual timeline. Accessible via grid icon in chat header.
@@ -223,5 +227,7 @@ SDK 54 compatible native module versions:
 - `expo-localization` — Device language/region detection
 - `expo-secure-store` — Secure storage for user API key
 - `expo-document-picker` — File picker for uploading documents, images, audio
+- `react-native-purchases` — RevenueCat SDK for in-app purchases
+- `react-native-purchases-ui` — RevenueCat paywall and customer center UI
 - `pdf-parse` — Server-side PDF text extraction
 - `openai` — OpenAI API client (via Replit AI Integrations)

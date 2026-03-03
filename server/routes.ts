@@ -343,6 +343,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/webhooks/revenuecat", async (req, res) => {
+    try {
+      const webhookAuth = req.headers.authorization;
+      const expectedAuth = process.env.REVENUECAT_WEBHOOK_SECRET;
+      if (expectedAuth && webhookAuth !== `Bearer ${expectedAuth}`) {
+        console.warn("RevenueCat webhook: unauthorized request");
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const event = req.body?.event;
+      if (!event) {
+        return res.status(400).json({ error: "No event data" });
+      }
+
+      const appUserId = event.app_user_id;
+      const eventType = event.type;
+
+      if (!appUserId) {
+        return res.status(200).json({ ok: true });
+      }
+
+      const subscriptionEvents = [
+        "INITIAL_PURCHASE",
+        "RENEWAL",
+        "PRODUCT_CHANGE",
+        "UNCANCELLATION",
+      ];
+      const cancellationEvents = [
+        "CANCELLATION",
+        "EXPIRATION",
+        "BILLING_ISSUE",
+      ];
+
+      if (subscriptionEvents.includes(eventType)) {
+        await supabaseAdmin
+          .from("users")
+          .update({ tier: "subscribed" })
+          .eq("id", appUserId);
+        console.log(`RevenueCat: ${eventType} for user ${appUserId} - set to subscribed`);
+      } else if (cancellationEvents.includes(eventType)) {
+        const { data: userData } = await supabaseAdmin
+          .from("users")
+          .select("tier")
+          .eq("id", appUserId)
+          .single();
+        if (userData?.tier === "subscribed") {
+          await supabaseAdmin
+            .from("users")
+            .update({ tier: "free" })
+            .eq("id", appUserId);
+          console.log(`RevenueCat: ${eventType} for user ${appUserId} - set to free`);
+        }
+      }
+
+      return res.status(200).json({ ok: true });
+    } catch (err: any) {
+      console.error("RevenueCat webhook error:", err);
+      return res.status(200).json({ ok: true });
+    }
+  });
+
   app.patch("/api/me/tier", async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);

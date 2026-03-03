@@ -1,63 +1,99 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   Platform,
-  Modal,
   ScrollView,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
 import { useLocale } from "@/lib/locale-context";
+import { useRevenueCat, ENTITLEMENT_ID } from "@/lib/revenuecat";
+import { updateTier } from "@/lib/api";
 import Colors from "@/constants/colors";
-
-function PaymentModal({ visible, onClose, t }: { visible: boolean; onClose: () => void; t: (k: string) => string }) {
-  const [activeTab, setActiveTab] = useState(0);
-  const tabs = ["payment_tab_denmark", "payment_tab_brazil", "payment_tab_other"];
-  const bodies = ["payment_modal_denmark", "payment_modal_brazil", "payment_modal_other"];
-
-  return (
-    <Modal visible={visible} transparent animationType="slide">
-      <View style={modalStyles.overlay}>
-        <View style={modalStyles.sheet}>
-          <Text style={modalStyles.title}>{t("payment_modal_title")}</Text>
-          <View style={modalStyles.tabRow}>
-            {tabs.map((tab, i) => (
-              <Pressable
-                key={tab}
-                style={[modalStyles.tab, i === activeTab && modalStyles.tabActive]}
-                onPress={() => setActiveTab(i)}
-              >
-                <Text style={[modalStyles.tabText, i === activeTab && modalStyles.tabTextActive]}>
-                  {t(tab)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text style={modalStyles.body}>{t(bodies[activeTab])}</Text>
-          <Pressable
-            style={({ pressed }) => [modalStyles.closeBtn, { opacity: pressed ? 0.8 : 1 }]}
-            onPress={onClose}
-          >
-            <Text style={modalStyles.closeBtnText}>{t("payment_modal_close")}</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
-  );
-}
 
 export default function PaywallScreen() {
   const insets = useSafeAreaInsets();
-  const { t, fullPriceLabel } = useLocale();
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const { t } = useLocale();
+  const { isProUser, restorePurchases, refreshCustomerInfo } = useRevenueCat();
+  const [restoring, setRestoring] = useState(false);
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
   const bottomPad = insets.bottom + (Platform.OS === "web" ? 34 : 24);
+
+  const handleSubscribe = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    try {
+      const result = await RevenueCatUI.presentPaywallIfNeeded({
+        requiredEntitlementIdentifier: ENTITLEMENT_ID,
+        displayCloseButton: true,
+      });
+
+      if (result === PAYWALL_RESULT.PURCHASED || result === PAYWALL_RESULT.RESTORED) {
+        await refreshCustomerInfo();
+        try {
+          await updateTier("subscribed");
+        } catch {}
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.back();
+      }
+    } catch (err: any) {
+      console.warn("Paywall presentation failed:", err);
+    }
+  }, [refreshCustomerInfo]);
+
+  const handleRestore = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setRestoring(true);
+    try {
+      const restored = await restorePurchases();
+      if (restored) {
+        try {
+          await updateTier("subscribed");
+        } catch {}
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Alert.alert(t("restore_success_title"), t("restore_success_msg"));
+        router.back();
+      } else {
+        Alert.alert(t("restore_none_title"), t("restore_none_msg"));
+      }
+    } catch {
+      Alert.alert("Error", "Could not restore purchases.");
+    } finally {
+      setRestoring(false);
+    }
+  }, [restorePurchases, t]);
+
+  if (isProUser) {
+    return (
+      <View style={[styles.container, { paddingTop: topPad }]}>
+        <View style={styles.header}>
+          <Pressable style={styles.backBtn} onPress={() => router.back()}>
+            <Feather name="arrow-left" size={20} color={Colors.TEXT_SECONDARY} />
+          </Pressable>
+          <View style={{ width: 36 }} />
+        </View>
+        <View style={styles.alreadyPro}>
+          <Feather name="check-circle" size={48} color={Colors.ACCENT} />
+          <Text style={styles.alreadyProTitle}>{t("already_premium_title")}</Text>
+          <Text style={styles.alreadyProSub}>{t("already_premium_sub")}</Text>
+          <Pressable
+            style={({ pressed }) => [styles.goBackBtn, { opacity: pressed ? 0.8 : 1 }]}
+            onPress={() => router.back()}
+          >
+            <Text style={styles.goBackBtnText}>{t("go_back")}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
@@ -74,7 +110,7 @@ export default function PaywallScreen() {
       >
         <View style={styles.headerSection}>
           <View style={styles.iconCircle}>
-            <Feather name="lock" size={28} color={Colors.ACCENT} />
+            <Feather name="zap" size={28} color={Colors.ACCENT} />
           </View>
           <Text style={styles.title}>{t("paywall_header")}</Text>
           <Text style={styles.subtitle}>{t("paywall_subtext")}</Text>
@@ -83,14 +119,10 @@ export default function PaywallScreen() {
         <View style={styles.cards}>
           <Pressable
             style={({ pressed }) => [styles.card, styles.cardHighlight, { opacity: pressed ? 0.9 : 1 }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              setShowPaymentModal(true);
-            }}
+            onPress={handleSubscribe}
           >
             <Feather name="zap" size={22} color={Colors.ACCENT} />
             <Text style={styles.cardTitle}>{t("subscribe_title")}</Text>
-            <Text style={styles.cardPrice}>{fullPriceLabel}</Text>
             <Text style={styles.cardDesc}>{t("subscribe_description")}</Text>
             <View style={styles.cardBtn}>
               <Text style={styles.cardBtnText}>{t("subscribe_button")}</Text>
@@ -129,82 +161,24 @@ export default function PaywallScreen() {
             </View>
           </Pressable>
         </View>
-      </ScrollView>
 
-      <PaymentModal
-        visible={showPaymentModal}
-        onClose={() => setShowPaymentModal(false)}
-        t={t}
-      />
+        <View style={styles.restoreSection}>
+          <Pressable
+            style={({ pressed }) => [styles.restoreBtn, { opacity: pressed ? 0.7 : 1 }]}
+            onPress={handleRestore}
+            disabled={restoring}
+          >
+            {restoring ? (
+              <ActivityIndicator size="small" color={Colors.ACCENT} />
+            ) : (
+              <Text style={styles.restoreText}>{t("restore_purchases")}</Text>
+            )}
+          </Pressable>
+        </View>
+      </ScrollView>
     </View>
   );
 }
-
-const modalStyles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.7)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    backgroundColor: Colors.SURFACE,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 24,
-    gap: 20,
-    borderWidth: 1,
-    borderColor: Colors.BORDER,
-    borderBottomWidth: 0,
-  },
-  title: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 20,
-    color: Colors.TEXT_PRIMARY,
-    textAlign: "center",
-  },
-  tabRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: Colors.SURFACE_2,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: Colors.BORDER,
-  },
-  tabActive: {
-    backgroundColor: Colors.ACCENT_DIM,
-    borderColor: "rgba(200,180,255,0.3)",
-  },
-  tabText: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 13,
-    color: Colors.TEXT_SECONDARY,
-  },
-  tabTextActive: {
-    color: Colors.ACCENT,
-  },
-  body: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    color: Colors.TEXT_SECONDARY,
-    lineHeight: 22,
-  },
-  closeBtn: {
-    backgroundColor: Colors.ACCENT,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  closeBtnText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 15,
-    color: "#000",
-  },
-});
 
 const styles = StyleSheet.create({
   container: {
@@ -317,5 +291,50 @@ const styles = StyleSheet.create({
   },
   cardBtnTextMuted: {
     color: Colors.TEXT_SECONDARY,
+  },
+  restoreSection: {
+    alignItems: "center",
+  },
+  restoreBtn: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+  },
+  restoreText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+    color: Colors.TEXT_MUTED,
+    textDecorationLine: "underline",
+  },
+  alreadyPro: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+    paddingHorizontal: 32,
+  },
+  alreadyProTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 22,
+    color: Colors.TEXT_PRIMARY,
+    textAlign: "center",
+  },
+  alreadyProSub: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_SECONDARY,
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  goBackBtn: {
+    backgroundColor: Colors.ACCENT,
+    borderRadius: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 40,
+    marginTop: 8,
+  },
+  goBackBtnText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 15,
+    color: "#000",
   },
 });

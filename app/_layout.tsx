@@ -14,6 +14,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import { AuthProvider } from "@/lib/auth-context";
 import { LocaleProvider } from "@/lib/locale-context";
+import { RevenueCatProvider } from "@/lib/revenuecat";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Colors from "@/constants/colors";
 
@@ -78,12 +79,14 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <LocaleProvider>
           <AuthProvider>
-            <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.BACKGROUND }}>
-              <KeyboardProvider>
-                <StatusBar style="light" />
-                <RootLayoutNav />
-              </KeyboardProvider>
-            </GestureHandlerRootView>
+            <RevenueCatProvider>
+              <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.BACKGROUND }}>
+                <KeyboardProvider>
+                  <StatusBar style="light" />
+                  <RootLayoutNav />
+                </KeyboardProvider>
+              </GestureHandlerRootView>
+            </RevenueCatProvider>
           </AuthProvider>
         </LocaleProvider>
       </QueryClientProvider>
