@@ -1148,20 +1148,20 @@ Rules:
       const dateStr = new Date(briefRow.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 
       const topicsHtml = (brief.topics_discussed ?? []).map((t: any) =>
-        `<div class="card"><div class="card-title">${t.topic}</div><div class="card-body">${t.summary}</div></div>`
+        `<div class="sub-block"><div class="sub-label">${t.topic}</div><p>${t.summary}</p></div>`
       ).join("");
 
       const actionsHtml = (brief.take_action ?? []).map((t: any) => {
-        const urgencyColor = t.urgency === "high" ? "#FF4D6D" : t.urgency === "medium" ? "#FFB74D" : "#6BCB77";
-        return `<div class="card action-card"><div class="card-title-row"><span class="card-title">${t.title}</span><span class="urgency" style="color:${urgencyColor};background:${urgencyColor}15">${t.urgency.toUpperCase()}</span></div><div class="card-body">${t.reasoning}</div></div>`;
+        const lColor = t.urgency === "high" ? "#C0392B" : t.urgency === "medium" ? "#E67E22" : "#27AE60";
+        return `<div class="sub-block accent"><div class="sub-label-row"><span class="sub-label">${t.title}</span><span class="badge" style="color:${lColor};border-color:${lColor}">${(t.urgency ?? "").toUpperCase()}</span></div><p>${t.reasoning}</p></div>`;
       }).join("");
 
       const reconsiderHtml = (brief.reconsider ?? []).map((t: any) =>
-        `<div class="card reconsider-card"><div class="card-title">${t.title}</div><div class="card-body">${t.reasoning}</div></div>`
+        `<div class="sub-block"><div class="sub-label">${t.title}</div><p>${t.reasoning}</p></div>`
       ).join("");
 
       const opportunitiesHtml = (brief.opportunities ?? []).map((t: any) =>
-        `<div class="card opportunity-card"><div class="card-title">${t.title}</div><div class="card-body">${t.reasoning}</div></div>`
+        `<div class="sub-block accent"><div class="sub-label">${t.title}</div><p>${t.reasoning}</p></div>`
       ).join("");
 
       const html = `<!DOCTYPE html>
@@ -1171,64 +1171,96 @@ Rules:
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>iAI Clarity - Daily Brief ${dateStr}</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Inter', sans-serif; background: #0A0A12; color: #E8E6F0; padding: 40px 20px; min-height: 100vh; }
-  .container { max-width: 680px; margin: 0 auto; }
-  .header { text-align: center; margin-bottom: 40px; padding-bottom: 24px; border-bottom: 1px solid rgba(200,180,255,0.1); }
-  .logo { font-size: 36px; font-weight: 700; color: #fff; letter-spacing: -1.5px; }
-  .logo-tm { font-size: 10px; color: rgba(200,180,255,0.6); vertical-align: super; }
-  .logo-clarity { font-size: 18px; font-weight: 600; color: #C8B4FF; margin-top: 2px; letter-spacing: 2px; text-transform: uppercase; }
-  .date { font-size: 14px; color: rgba(200,180,255,0.5); margin-top: 12px; }
-  .session-count { font-size: 12px; color: rgba(200,180,255,0.35); margin-top: 4px; }
-  .one-liner { background: rgba(200,180,255,0.08); border: 1px solid rgba(200,180,255,0.15); border-radius: 12px; padding: 20px; margin-bottom: 32px; text-align: center; }
-  .one-liner-text { font-size: 16px; font-weight: 600; color: #C8B4FF; line-height: 1.5; }
-  .section { margin-bottom: 28px; }
-  .section-title { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
-  .section-title .dot { width: 8px; height: 8px; border-radius: 4px; }
-  .card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; margin-bottom: 10px; }
-  .action-card { border-color: rgba(107,203,119,0.15); }
-  .reconsider-card { border-color: rgba(255,183,77,0.15); }
-  .opportunity-card { border-color: rgba(100,181,246,0.15); }
-  .card-title { font-size: 14px; font-weight: 600; color: #E8E6F0; margin-bottom: 6px; }
-  .card-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-  .card-body { font-size: 13px; color: rgba(200,180,255,0.6); line-height: 1.6; }
-  .urgency { font-size: 10px; font-weight: 600; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 10px; }
-  .footer { text-align: center; margin-top: 48px; padding-top: 24px; border-top: 1px solid rgba(200,180,255,0.08); }
-  .footer-logo { font-size: 20px; font-weight: 700; color: rgba(255,255,255,0.3); letter-spacing: -1px; }
-  .footer-tm { font-size: 8px; color: rgba(200,180,255,0.2); vertical-align: super; }
-  .footer-tagline { font-size: 11px; color: rgba(200,180,255,0.25); margin-top: 4px; }
-  .footer-contact { font-size: 11px; color: rgba(200,180,255,0.3); margin-top: 8px; }
-  .footer-contact a { color: #C8B4FF; text-decoration: none; }
-  .footer-url { font-size: 10px; color: rgba(200,180,255,0.2); margin-top: 4px; }
-  @media print { body { background: #0A0A12; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #fff; color: #1a1a1a; min-height: 100vh; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .cover { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #000; color: #fff; padding: 80px 52px; page-break-after: always; }
+  .cover-brand { margin-bottom: 48px; }
+  .cover-logo { font-size: 52px; font-weight: 800; letter-spacing: -2.5px; color: #fff; }
+  .cover-logo-tm { font-size: 13px; font-weight: 400; color: rgba(255,255,255,0.4); vertical-align: super; margin-left: 1px; }
+  .cover-product { font-size: 13px; font-weight: 600; letter-spacing: 4px; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-top: 6px; }
+  .cover-line { width: 48px; height: 2px; background: linear-gradient(90deg, #7B68EE, #9B8FFF); margin: 32px auto; }
+  .cover-title { font-size: 16px; font-weight: 400; color: rgba(255,255,255,0.5); letter-spacing: 1px; text-transform: uppercase; }
+  .cover-date { font-size: 14px; font-weight: 400; color: rgba(255,255,255,0.4); margin-top: 16px; }
+  .cover-sessions { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.25); margin-top: 8px; letter-spacing: 0.5px; }
+  .cover-confidential { font-size: 10px; font-weight: 500; color: rgba(255,255,255,0.2); margin-top: 40px; letter-spacing: 0.5px; }
+
+  .page { padding: 56px 52px; max-width: 820px; margin: 0 auto; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; margin-bottom: 32px; border-bottom: 1px solid #e8e8e8; }
+  .page-header-logo { font-size: 16px; font-weight: 700; letter-spacing: -0.8px; color: #000; }
+  .page-header-logo .tm { font-size: 7px; color: #999; vertical-align: super; }
+  .page-header-right { font-size: 9px; font-weight: 500; color: #999; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .one-liner { background: #f8f8f8; border-left: 3px solid #7B68EE; padding: 20px 24px; margin-bottom: 32px; border-radius: 0 4px 4px 0; }
+  .one-liner-text { font-size: 15px; font-weight: 600; color: #1a1a1a; line-height: 1.6; font-style: italic; }
+
+  h2 { font-size: 11px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: #000; margin: 36px 0 16px; padding-bottom: 8px; border-bottom: 2px solid #000; }
+  h2 .accent { display: inline-block; width: 10px; height: 2px; background: #7B68EE; margin-right: 8px; vertical-align: middle; }
+
+  .section { margin-bottom: 24px; }
+  .section p { font-size: 13px; color: #444; line-height: 1.8; margin-bottom: 8px; }
+
+  .sub-block { background: #f8f8f8; border-left: 3px solid #e0e0e0; padding: 16px 20px; margin: 12px 0; border-radius: 0 4px 4px 0; }
+  .sub-block.accent { border-left-color: #7B68EE; }
+  .sub-label { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; color: #1a1a1a; margin-bottom: 6px; }
+  .sub-label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .sub-block p { font-size: 13px; color: #444; line-height: 1.7; margin: 0; }
+  .badge { font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 12px; border: 1.5px solid; display: inline-block; letter-spacing: 0.3px; }
+
+  .footer { text-align: center; margin-top: 64px; padding-top: 32px; border-top: 1px solid #e0e0e0; page-break-inside: avoid; }
+  .footer-brand { font-size: 24px; font-weight: 800; letter-spacing: -1.2px; color: #000; }
+  .footer-brand .tm { font-size: 8px; color: #999; vertical-align: super; }
+  .footer-product { font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #999; margin-top: 2px; }
+  .footer-tagline { font-size: 11px; color: #bbb; margin-top: 12px; font-style: italic; }
+  .footer-divider { width: 32px; height: 1px; background: #ddd; margin: 16px auto; }
+  .footer-contact { font-size: 11px; color: #999; margin-top: 6px; }
+  .footer-contact a { color: #7B68EE; text-decoration: none; font-weight: 500; }
+  .footer-url { font-size: 10px; color: #bbb; margin-top: 4px; letter-spacing: 0.3px; }
+
+  @media print {
+    .cover { background: #000 !important; }
+    h2 { page-break-after: avoid; }
+    .section, .sub-block { page-break-inside: avoid; }
+    .footer { page-break-before: always; }
+  }
+  @page { margin: 0; size: A4; }
 </style>
 </head>
 <body>
-<div class="container">
-  <div class="header">
-    <div class="logo">iAI<span class="logo-tm">\u2122</span></div>
-    <div class="logo-clarity">Clarity</div>
-    <div class="date">${dateStr}</div>
-    <div class="session-count">${briefRow.session_count} sessions analyzed</div>
+
+<div class="cover">
+  <div class="cover-brand">
+    <div class="cover-logo">iAI<span class="cover-logo-tm">\u2122</span></div>
+    <div class="cover-product">Clarity</div>
   </div>
+  <div class="cover-line"></div>
+  <div class="cover-title">Daily Brief</div>
+  <div class="cover-date">${dateStr}</div>
+  <div class="cover-sessions">${briefRow.session_count} sessions analyzed</div>
+  <div class="cover-confidential">Confidential - Prepared by iAI Technologies</div>
+</div>
 
-  ${brief.one_liner ? `<div class="one-liner"><div class="one-liner-text">${brief.one_liner}</div></div>` : ""}
+<div class="page">
+<div class="page-header">
+  <div class="page-header-logo">iAI<span class="tm">\u2122</span> Clarity</div>
+  <div class="page-header-right">${dateStr}</div>
+</div>
 
-  ${topicsHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#C8B4FF"></span><span style="color:#C8B4FF">What you discussed</span></div>${topicsHtml}</div>` : ""}
+${brief.one_liner ? `<div class="one-liner"><div class="one-liner-text">${brief.one_liner}</div></div>` : ""}
 
-  ${actionsHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#6BCB77"></span><span style="color:#6BCB77">Take action</span></div>${actionsHtml}</div>` : ""}
+${topicsHtml ? `<h2><span class="accent"></span>What You Discussed</h2><div class="section">${topicsHtml}</div>` : ""}
+${actionsHtml ? `<h2><span class="accent"></span>Take Action</h2><div class="section">${actionsHtml}</div>` : ""}
+${reconsiderHtml ? `<h2><span class="accent"></span>Reconsider or Drop</h2><div class="section">${reconsiderHtml}</div>` : ""}
+${opportunitiesHtml ? `<h2><span class="accent"></span>Opportunities Spotted</h2><div class="section">${opportunitiesHtml}</div>` : ""}
 
-  ${reconsiderHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#FFB74D"></span><span style="color:#FFB74D">Reconsider or drop</span></div>${reconsiderHtml}</div>` : ""}
-
-  ${opportunitiesHtml ? `<div class="section"><div class="section-title"><span class="dot" style="background:#64B5F6"></span><span style="color:#64B5F6">Opportunities spotted</span></div>${opportunitiesHtml}</div>` : ""}
-
-  <div class="footer">
-    <div class="footer-logo">iAI<span class="footer-tm">\u2122</span> Clarity</div>
-    <div class="footer-tagline">Your thinking, sharpened.</div>
-    <div class="footer-contact"><a href="mailto:hello@get-iai.com">hello@get-iai.com</a></div>
-    <div class="footer-url">get-iai.com</div>
-  </div>
+<div class="footer">
+  <div class="footer-brand">iAI<span class="tm">\u2122</span> Clarity</div>
+  <div class="footer-product">Your thinking, sharpened.</div>
+  <div class="footer-divider"></div>
+  <div class="footer-contact"><a href="mailto:hello@get-iai.com">hello@get-iai.com</a></div>
+  <div class="footer-url">get-iai.com</div>
+</div>
 </div>
 </body>
 </html>`;
