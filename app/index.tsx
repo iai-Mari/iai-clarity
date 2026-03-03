@@ -214,9 +214,9 @@ const styles = StyleSheet.create({
   },
   brandTM: {
     fontFamily: "Inter_500Medium",
-    fontSize: 12,
-    color: "rgba(200,180,255,0.7)",
-    marginTop: 4,
+    fontSize: 10,
+    color: "rgba(200,180,255,0.5)",
+    marginTop: 6,
     marginLeft: 1,
   },
   appName: {

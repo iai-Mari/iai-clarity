@@ -9,6 +9,7 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  Linking,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +22,7 @@ import { useLocale } from "@/lib/locale-context";
 import { useRevenueCat, ENTITLEMENT_ID } from "@/lib/revenuecat";
 import { fetchProfile, updateLanguage, updateTier, updateProfileName, UserProfile } from "@/lib/api";
 import Colors from "@/constants/colors";
+import Constants from "expo-constants";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -107,6 +109,16 @@ export default function ProfileScreen() {
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 
+  const displayName = profile?.name || user?.email?.split("@")[0] || "";
+  const initials = displayName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("") || "?";
+
+  const appVersion = Constants.expoConfig?.version || "1.0.0";
+
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
@@ -129,12 +141,35 @@ export default function ProfileScreen() {
           <ActivityIndicator color={Colors.ACCENT} style={{ marginTop: 40 }} />
         ) : (
           <>
-            <View style={styles.section}>
-              <Text style={styles.sectionLabel}>{t("profile_email")}</Text>
-              <View style={styles.readonlyField}>
-                <Text style={styles.readonlyText}>{profile?.email || user?.email || ""}</Text>
+            <View style={styles.avatarSection}>
+              <View style={styles.avatarCircle}>
+                <Text style={styles.avatarText}>{initials}</Text>
+              </View>
+              <Text style={styles.avatarName}>{displayName}</Text>
+              <Text style={styles.avatarEmail}>{profile?.email || user?.email || ""}</Text>
+              <View style={styles.planBadge}>
+                <Text style={styles.planBadgeText}>{tierLabel}</Text>
               </View>
             </View>
+
+            <View style={styles.statsRow}>
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{profile?.total_sessions ?? 0}</Text>
+                <Text style={styles.statLabel}>{t("profile_sessions")}</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{profile?.total_topics ?? 0}</Text>
+                <Text style={styles.statLabel}>{t("profile_topics")}</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{profile?.total_plans ?? 0}</Text>
+                <Text style={styles.statLabel}>{t("profile_plans")}</Text>
+              </View>
+            </View>
+
+            <View style={styles.divider} />
 
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>{t("profile_name")}</Text>
@@ -162,16 +197,11 @@ export default function ProfileScreen() {
 
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>{t("settings_plan")}</Text>
-              <View style={styles.planRow}>
-                <View style={styles.planBadge}>
-                  <Text style={styles.planBadgeText}>{tierLabel}</Text>
-                </View>
-                {profile?.tier === "free" && (
-                  <Text style={styles.messagesText}>
-                    {profile.messages_this_month} / {profile.free_limit} - {10 - profile.messages_this_month} {t("free_messages_left")}
-                  </Text>
-                )}
-              </View>
+              {profile?.tier === "free" && (
+                <Text style={styles.messagesText}>
+                  {profile.messages_this_month} / {profile.free_limit} - {10 - profile.messages_this_month} {t("free_messages_left")}
+                </Text>
+              )}
               {!isProUser && profile?.tier !== "subscribed" && (
                 <Pressable
                   style={({ pressed }) => [styles.upgradeBtn, { opacity: pressed ? 0.8 : 1 }]}
@@ -221,38 +251,17 @@ export default function ProfileScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>{t("settings_language")}</Text>
               <View style={styles.langRow}>
-                <Pressable
-                  style={[styles.langBtn, language === "en" && styles.langBtnActive]}
-                  onPress={() => handleLanguageChange("en")}
-                >
-                  <Text style={[styles.langBtnText, language === "en" && styles.langBtnTextActive]}>
-                    English
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.langBtn, language === "pt" && styles.langBtnActive]}
-                  onPress={() => handleLanguageChange("pt")}
-                >
-                  <Text style={[styles.langBtnText, language === "pt" && styles.langBtnTextActive]}>
-                    Português
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.langBtn, language === "es" && styles.langBtnActive]}
-                  onPress={() => handleLanguageChange("es")}
-                >
-                  <Text style={[styles.langBtnText, language === "es" && styles.langBtnTextActive]}>
-                    Español
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.langBtn, language === "da" && styles.langBtnActive]}
-                  onPress={() => handleLanguageChange("da")}
-                >
-                  <Text style={[styles.langBtnText, language === "da" && styles.langBtnTextActive]}>
-                    Dansk
-                  </Text>
-                </Pressable>
+                {(["en", "pt", "es", "da"] as const).map((lang) => (
+                  <Pressable
+                    key={lang}
+                    style={[styles.langBtn, language === lang && styles.langBtnActive]}
+                    onPress={() => handleLanguageChange(lang)}
+                  >
+                    <Text style={[styles.langBtnText, language === lang && styles.langBtnTextActive]}>
+                      {{ en: "English", pt: "Portugues", es: "Espanol", da: "Dansk" }[lang]}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
             </View>
 
@@ -285,12 +294,27 @@ export default function ProfileScreen() {
             <View style={styles.divider} />
 
             <Pressable
+              style={({ pressed }) => [styles.linkRow, { opacity: pressed ? 0.7 : 1 }]}
+              onPress={() => { try { Linking.openURL("https://get-iai.com/privacy"); } catch {} }}
+            >
+              <Feather name="shield" size={16} color={Colors.TEXT_SECONDARY} />
+              <Text style={styles.linkText}>{t("profile_privacy")}</Text>
+              <Feather name="external-link" size={14} color={Colors.TEXT_MUTED} />
+            </Pressable>
+
+            <View style={styles.divider} />
+
+            <Pressable
               style={({ pressed }) => [styles.signOutBtn, { opacity: pressed ? 0.8 : 1 }]}
               onPress={handleSignOut}
             >
               <Feather name="log-out" size={16} color={Colors.ERROR} />
               <Text style={styles.signOutText}>{t("profile_sign_out")}</Text>
             </Pressable>
+
+            <Text style={styles.versionText}>
+              iAI{"\u2122"} Clarity {t("profile_version")} {appVersion}
+            </Text>
           </>
         )}
       </ScrollView>
@@ -329,6 +353,85 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 4,
   },
+  avatarSection: {
+    alignItems: "center",
+    paddingVertical: 16,
+    gap: 6,
+  },
+  avatarCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: Colors.ACCENT_DIM,
+    borderWidth: 2,
+    borderColor: "rgba(200,180,255,0.25)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  avatarText: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 26,
+    color: Colors.ACCENT,
+  },
+  avatarName: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 18,
+    color: Colors.TEXT_PRIMARY,
+  },
+  avatarEmail: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: Colors.TEXT_SECONDARY,
+  },
+  planBadge: {
+    alignSelf: "center",
+    backgroundColor: Colors.ACCENT_DIM,
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: "rgba(200,180,255,0.2)",
+    marginTop: 4,
+  },
+  planBadgeText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: Colors.ACCENT,
+    textTransform: "uppercase" as const,
+    letterSpacing: 0.5,
+  },
+  statsRow: {
+    flexDirection: "row",
+    backgroundColor: Colors.SURFACE,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.BORDER,
+    paddingVertical: 16,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
+  },
+  statNumber: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 22,
+    color: Colors.TEXT_PRIMARY,
+  },
+  statLabel: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: Colors.TEXT_MUTED,
+    textTransform: "uppercase" as const,
+    letterSpacing: 0.3,
+  },
+  statDivider: {
+    width: 1,
+    backgroundColor: Colors.BORDER,
+  },
   section: {
     gap: 8,
     paddingVertical: 8,
@@ -339,19 +442,6 @@ const styles = StyleSheet.create({
     color: Colors.TEXT_MUTED,
     letterSpacing: 0.5,
     textTransform: "uppercase" as const,
-  },
-  readonlyField: {
-    backgroundColor: Colors.SURFACE,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.BORDER,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  readonlyText: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 15,
-    color: Colors.TEXT_SECONDARY,
   },
   inputRow: {
     flexDirection: "row",
@@ -385,25 +475,6 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: Colors.BORDER,
     marginVertical: 8,
-  },
-  planRow: {
-    gap: 6,
-  },
-  planBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: Colors.ACCENT_DIM,
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: "rgba(200,180,255,0.2)",
-  },
-  planBadgeText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 12,
-    color: Colors.ACCENT,
-    textTransform: "uppercase" as const,
-    letterSpacing: 0.5,
   },
   messagesText: {
     fontFamily: "Inter_400Regular",
@@ -475,6 +546,19 @@ const styles = StyleSheet.create({
     color: Colors.TEXT_MUTED,
     lineHeight: 18,
   },
+  linkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+  },
+  linkText: {
+    flex: 1,
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+    color: Colors.TEXT_SECONDARY,
+  },
   signOutBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -491,5 +575,13 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     fontSize: 14,
     color: Colors.ERROR,
+  },
+  versionText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: Colors.TEXT_MUTED,
+    textAlign: "center",
+    marginTop: 20,
+    letterSpacing: 0.2,
   },
 });

@@ -307,6 +307,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { data: countData } = await supabaseAdmin.rpc("get_monthly_message_count", { p_user_id: userId });
 
+      const [sessionsResult, topicsResult, plansResult] = await Promise.all([
+        supabaseAdmin.from("sessions").select("id", { count: "exact", head: true }).eq("user_id", userId),
+        supabaseAdmin.from("sessions").select("topic").eq("user_id", userId),
+        supabaseAdmin.from("business_plans").select("id", { count: "exact", head: true }).eq("user_id", userId).then(r => r).catch(() => ({ count: 0 })),
+      ]);
+
+      const uniqueTopics = new Set((topicsResult.data || []).map((s: any) => s.topic).filter(Boolean));
+
       return res.json({
         tier: profile.tier,
         language: profile.language,
@@ -314,6 +322,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         email: authUser?.user?.email ?? "",
         messages_this_month: countData ?? 0,
         free_limit: 10,
+        total_sessions: sessionsResult.count ?? 0,
+        total_topics: uniqueTopics.size,
+        total_plans: plansResult.count ?? 0,
       });
     } catch (err: any) {
       console.error("GET /me error:", err);
@@ -328,8 +339,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = await verifyToken(req.headers.authorization);
       const { language } = req.body;
-      if (!language || !["en", "pt", "da"].includes(language)) {
-        return res.status(400).json({ error: "Invalid language. Must be 'en', 'pt', or 'da'." });
+      if (!language || !["en", "pt", "es", "da"].includes(language)) {
+        return res.status(400).json({ error: "Invalid language. Must be 'en', 'pt', 'es', or 'da'." });
       }
       await ensurePublicUser(userId);
       await supabaseAdmin.from("users").update({ language }).eq("id", userId);

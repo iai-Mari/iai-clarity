@@ -92,6 +92,9 @@ export interface UserProfile {
   email: string;
   messages_this_month: number;
   free_limit: number;
+  total_sessions?: number;
+  total_topics?: number;
+  total_plans?: number;
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {

@@ -779,10 +779,10 @@ const styles = StyleSheet.create({
   },
   brandTMSmall: {
     fontFamily: "Inter_500Medium",
-    fontSize: 6,
-    color: "rgba(200,180,255,0.7)",
-    marginTop: 2,
-    marginLeft: 0,
+    fontSize: 7,
+    color: "rgba(200,180,255,0.5)",
+    marginTop: 1,
+    marginLeft: 1,
   },
   topActions: {
     flexDirection: "row",
