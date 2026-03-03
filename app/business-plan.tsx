@@ -45,6 +45,24 @@ function buildPdfHtml(plan: any, topic: string, t: (k: string) => string): strin
 
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
+  const tocItems: {label: string; num: string}[] = [];
+  let secNum = 1;
+  const sec = (label: string) => { const n = String(secNum++); tocItems.push({label, num: n}); return n; };
+
+  const nExec = sec(t("bplan_executive_summary"));
+  const nProb = plan.problem_solution ? sec(t("bplan_problem_solution")) : "";
+  const nMarket = plan.market_analysis ? sec(t("bplan_market_analysis")) : "";
+  const nComp = competitorsHtml ? sec(t("bplan_competitive_landscape")) : "";
+  const nBiz = plan.business_model ? sec(t("bplan_business_model_pricing")) : "";
+  const nGtm = plan.go_to_market ? sec(t("bplan_go_to_market")) : "";
+  const nGrowth = plan.growth_strategy ? sec(t("bplan_growth_strategy")) : "";
+  const nFin = plan.financial_projections ? sec(t("bplan_financial_projections")) : "";
+  const nTime = milestonesHtml ? sec(t("bplan_timeline_milestones")) : "";
+  const nRisk = risksHtml ? sec(t("bplan_risk_assessment")) : "";
+  const nNext = plan.next_steps?.length ? sec("Next Steps") : "";
+
+  const tocHtml = tocItems.map(i => `<div class="toc-item"><span class="toc-num">${i.num}.</span><span class="toc-label">${i.label}</span></div>`).join("");
+
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>iAI Clarity - Business Plan: ${esc(topic)}</title>
@@ -65,25 +83,34 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#fff;colo
 .cover-date{font-size:12px;font-weight:500;color:rgba(255,255,255,0.3);margin-top:40px;letter-spacing:1px;text-transform:uppercase}
 .cover-confidential{font-size:10px;font-weight:500;color:rgba(255,255,255,0.2);margin-top:12px;letter-spacing:0.5px}
 
-.page-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;margin-bottom:32px;border-bottom:1px solid #e8e8e8}
+.toc-page{padding:56px 52px;max-width:820px;margin:0 auto;page-break-after:always}
+.toc-title{font-size:22px;font-weight:700;letter-spacing:-0.5px;color:#000;margin-bottom:8px}
+.toc-line{width:40px;height:2px;background:#7B68EE;margin-bottom:32px}
+.toc-item{display:flex;align-items:baseline;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.toc-num{font-size:13px;font-weight:700;color:#7B68EE;min-width:28px}
+.toc-label{font-size:13px;font-weight:500;color:#333;letter-spacing:0.3px}
+
+.page-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;margin-bottom:24px;border-bottom:1px solid #e8e8e8}
 .page-header-logo{font-size:16px;font-weight:700;letter-spacing:-0.8px;color:#000}
 .page-header-logo .tm{font-size:7px;color:#999;vertical-align:super}
 .page-header-right{font-size:9px;font-weight:500;color:#999;letter-spacing:0.5px;text-transform:uppercase}
 
-h2{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#000;margin:36px 0 16px;padding-bottom:8px;border-bottom:2px solid #000}
+.chapter{page-break-inside:avoid;margin-bottom:28px}
+h2{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#000;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid #000}
 h2 .accent{display:inline-block;width:10px;height:2px;background:#7B68EE;margin-right:8px;vertical-align:middle}
+h2 .sec-num{color:#7B68EE;margin-right:6px}
 
-.section{margin-bottom:24px}
+.section{margin-bottom:4px}
 .section p{font-size:13px;color:#444;line-height:1.8;margin-bottom:8px}
 .section ul{padding-left:20px;margin:8px 0 16px}
 .section li{font-size:13px;color:#444;line-height:1.8;margin-bottom:4px}
 
-.sub-block{background:#f8f8f8;border-left:3px solid #e0e0e0;padding:16px 20px;margin:12px 0;border-radius:0 4px 4px 0}
+.sub-block{background:#f8f8f8;border-left:3px solid #e0e0e0;padding:14px 18px;margin:10px 0;border-radius:0 4px 4px 0;page-break-inside:avoid}
 .sub-block.accent{border-left-color:#7B68EE}
 .sub-block .sub-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#888;margin-bottom:6px}
 .sub-block p{font-size:13px;color:#444;line-height:1.7;margin:0}
 
-table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0;page-break-inside:avoid}
 thead{background:#f5f5f5}
 th{text-align:left;font-weight:700;color:#000;padding:10px 12px;border-bottom:2px solid #ddd;font-size:10px;text-transform:uppercase;letter-spacing:0.5px}
 td{padding:10px 12px;border-bottom:1px solid #eee;color:#555;vertical-align:top;line-height:1.6}
@@ -95,7 +122,7 @@ td{padding:10px 12px;border-bottom:1px solid #eee;color:#555;vertical-align:top;
 .next-steps li{list-style:none;position:relative;padding-left:36px;margin-bottom:12px;counter-increment:step}
 .next-steps li::before{content:counter(step);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:12px;background:#000;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;line-height:24px;text-align:center}
 
-.footer{text-align:center;margin-top:64px;padding-top:32px;border-top:1px solid #e0e0e0;page-break-inside:avoid}
+.footer-page{page-break-before:always;min-height:60vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:80px 52px}
 .footer-brand{font-size:24px;font-weight:800;letter-spacing:-1.2px;color:#000}
 .footer-brand .tm{font-size:8px;color:#999;vertical-align:super}
 .footer-product{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#999;margin-top:2px}
@@ -109,9 +136,6 @@ td{padding:10px 12px;border-bottom:1px solid #eee;color:#555;vertical-align:top;
 
 @media print{
   .cover{background:#000 !important}
-  h2{page-break-after:avoid}
-  .section,.sub-block,table{page-break-inside:avoid}
-  .footer{page-break-before:always}
 }
 @page{margin:0;size:A4}
 </style></head><body>
@@ -128,86 +152,118 @@ td{padding:10px 12px;border-bottom:1px solid #eee;color:#555;vertical-align:top;
   <div class="cover-confidential">Confidential - Prepared by iAI Technologies</div>
 </div>
 
+<div class="toc-page">
+  <div class="page-header">
+    <div class="page-header-logo">iAI<span class="tm">\u2122</span> Clarity</div>
+    <div class="page-header-right">${dateStr}</div>
+  </div>
+  <div class="toc-title">Table of Contents</div>
+  <div class="toc-line"></div>
+  ${tocHtml}
+</div>
+
 <div class="page">
 <div class="page-header">
   <div class="page-header-logo">iAI<span class="tm">\u2122</span> Clarity</div>
   <div class="page-header-right">${dateStr}</div>
 </div>
 
-<h2><span class="accent"></span>${t("bplan_executive_summary")}</h2>
+<div class="chapter">
+<h2><span class="sec-num">${nExec}.</span><span class="accent"></span>${t("bplan_executive_summary")}</h2>
 <div class="section"><p>${esc(plan.executive_summary)}</p></div>
+</div>
 
 ${plan.problem_solution ? `
-<h2><span class="accent"></span>${t("bplan_problem_solution")}</h2>
+<div class="chapter">
+<h2><span class="sec-num">${nProb}.</span><span class="accent"></span>${t("bplan_problem_solution")}</h2>
 <div class="section">
   <div class="sub-block accent"><div class="sub-label">Problem</div><p>${esc(plan.problem_solution.problem)}</p></div>
   <div class="sub-block accent"><div class="sub-label">Solution</div><p>${esc(plan.problem_solution.solution)}</p></div>
   <div class="sub-block accent"><div class="sub-label">Value Proposition</div><p>${esc(plan.problem_solution.value_proposition)}</p></div>
+</div>
 </div>` : ""}
 
 ${plan.market_analysis ? `
-<h2><span class="accent"></span>${t("bplan_market_analysis")}</h2>
+<div class="chapter">
+<h2><span class="sec-num">${nMarket}.</span><span class="accent"></span>${t("bplan_market_analysis")}</h2>
 <div class="section">
   <div class="sub-block"><div class="sub-label">Market Size</div><p>${esc(plan.market_analysis.market_size)}</p></div>
   ${plan.market_analysis.target_segments?.length ? `<div class="sub-block"><div class="sub-label">Target Segments</div><ul>${listItems(plan.market_analysis.target_segments)}</ul></div>` : ""}
   ${plan.market_analysis.trends?.length ? `<div class="sub-block"><div class="sub-label">Trends</div><ul>${listItems(plan.market_analysis.trends)}</ul></div>` : ""}
   ${plan.market_analysis.regional_factors ? `<div class="sub-block"><div class="sub-label">Regional Factors</div><p>${esc(plan.market_analysis.regional_factors)}</p></div>` : ""}
+</div>
 </div>` : ""}
 
 ${competitorsHtml ? `
-<h2><span class="accent"></span>${t("bplan_competitive_landscape")}</h2>
-<div class="section"><table><thead><tr><th>Name</th><th>Description</th><th>Strengths</th><th>Weaknesses</th><th>Your Advantage</th></tr></thead><tbody>${competitorsHtml}</tbody></table></div>` : ""}
+<div class="chapter">
+<h2><span class="sec-num">${nComp}.</span><span class="accent"></span>${t("bplan_competitive_landscape")}</h2>
+<div class="section"><table><thead><tr><th>Name</th><th>Description</th><th>Strengths</th><th>Weaknesses</th><th>Your Advantage</th></tr></thead><tbody>${competitorsHtml}</tbody></table></div>
+</div>` : ""}
 
 ${plan.business_model ? `
-<h2><span class="accent"></span>${t("bplan_business_model_pricing")}</h2>
+<div class="chapter">
+<h2><span class="sec-num">${nBiz}.</span><span class="accent"></span>${t("bplan_business_model_pricing")}</h2>
 <div class="section">
   ${plan.business_model.revenue_streams?.length ? `<div class="sub-block"><div class="sub-label">Revenue Streams</div><ul>${listItems(plan.business_model.revenue_streams)}</ul></div>` : ""}
   ${plan.business_model.pricing_strategy ? `<div class="sub-block"><div class="sub-label">Pricing Strategy</div><p>${esc(plan.business_model.pricing_strategy)}</p></div>` : ""}
   ${plan.business_model.cost_structure ? `<div class="sub-block"><div class="sub-label">Cost Structure</div><p>${esc(plan.business_model.cost_structure)}</p></div>` : ""}
   ${plan.business_model.unit_economics ? `<div class="sub-block"><div class="sub-label">Unit Economics</div><p>${esc(plan.business_model.unit_economics)}</p></div>` : ""}
+</div>
 </div>` : ""}
 
 ${plan.go_to_market ? `
-<h2><span class="accent"></span>${t("bplan_go_to_market")}</h2>
+<div class="chapter">
+<h2><span class="sec-num">${nGtm}.</span><span class="accent"></span>${t("bplan_go_to_market")}</h2>
 <div class="section">
   ${plan.go_to_market.launch_strategy ? `<div class="sub-block"><div class="sub-label">Launch Strategy</div><p>${esc(plan.go_to_market.launch_strategy)}</p></div>` : ""}
   ${plan.go_to_market.channels?.length ? `<div class="sub-block"><div class="sub-label">Channels</div><ul>${listItems(plan.go_to_market.channels)}</ul></div>` : ""}
   ${plan.go_to_market.partnerships ? `<div class="sub-block"><div class="sub-label">Partnerships</div><p>${esc(plan.go_to_market.partnerships)}</p></div>` : ""}
   ${plan.go_to_market.first_100_customers ? `<div class="sub-block"><div class="sub-label">First 100 Customers</div><p>${esc(plan.go_to_market.first_100_customers)}</p></div>` : ""}
+</div>
 </div>` : ""}
 
 ${plan.growth_strategy ? `
-<h2><span class="accent"></span>${t("bplan_growth_strategy")}</h2>
+<div class="chapter">
+<h2><span class="sec-num">${nGrowth}.</span><span class="accent"></span>${t("bplan_growth_strategy")}</h2>
 <div class="section">
-  ${plan.growth_strategy.phase_1 ? `<div class="sub-block"><div class="sub-label">Phase 1 (Months 1\u20133)</div><p>${esc(plan.growth_strategy.phase_1)}</p></div>` : ""}
-  ${plan.growth_strategy.phase_2 ? `<div class="sub-block"><div class="sub-label">Phase 2 (Months 4\u20136)</div><p>${esc(plan.growth_strategy.phase_2)}</p></div>` : ""}
-  ${plan.growth_strategy.phase_3 ? `<div class="sub-block"><div class="sub-label">Phase 3 (Months 7\u201312)</div><p>${esc(plan.growth_strategy.phase_3)}</p></div>` : ""}
+  ${plan.growth_strategy.phase_1 ? `<div class="sub-block"><div class="sub-label">Phase 1 (Months 1-3)</div><p>${esc(plan.growth_strategy.phase_1)}</p></div>` : ""}
+  ${plan.growth_strategy.phase_2 ? `<div class="sub-block"><div class="sub-label">Phase 2 (Months 4-6)</div><p>${esc(plan.growth_strategy.phase_2)}</p></div>` : ""}
+  ${plan.growth_strategy.phase_3 ? `<div class="sub-block"><div class="sub-label">Phase 3 (Months 7-12)</div><p>${esc(plan.growth_strategy.phase_3)}</p></div>` : ""}
   ${plan.growth_strategy.key_metrics?.length ? `<div class="sub-block"><div class="sub-label">Key Metrics</div><ul>${listItems(plan.growth_strategy.key_metrics)}</ul></div>` : ""}
+</div>
 </div>` : ""}
 
 ${plan.financial_projections ? `
-<h2><span class="accent"></span>${t("bplan_financial_projections")}</h2>
+<div class="chapter">
+<h2><span class="sec-num">${nFin}.</span><span class="accent"></span>${t("bplan_financial_projections")}</h2>
 <div class="section">
   ${plan.financial_projections.startup_costs ? `<div class="sub-block"><div class="sub-label">Startup Costs</div><p>${esc(plan.financial_projections.startup_costs)}</p></div>` : ""}
   ${plan.financial_projections.monthly_costs ? `<div class="sub-block"><div class="sub-label">Monthly Costs</div><p>${esc(plan.financial_projections.monthly_costs)}</p></div>` : ""}
   ${plan.financial_projections.revenue_forecast ? `<div class="sub-block"><div class="sub-label">Revenue Forecast</div><p>${esc(plan.financial_projections.revenue_forecast)}</p></div>` : ""}
   ${plan.financial_projections.break_even ? `<div class="sub-block"><div class="sub-label">Break Even</div><p>${esc(plan.financial_projections.break_even)}</p></div>` : ""}
   ${plan.financial_projections.year_1_summary ? `<div class="sub-block"><div class="sub-label">Year 1 Summary</div><p>${esc(plan.financial_projections.year_1_summary)}</p></div>` : ""}
+</div>
 </div>` : ""}
 
 ${milestonesHtml ? `
-<h2><span class="accent"></span>${t("bplan_timeline_milestones")}</h2>
-<div class="section"><table><thead><tr><th>Milestone</th><th>Timeframe</th><th>Description</th></tr></thead><tbody>${milestonesHtml}</tbody></table></div>` : ""}
+<div class="chapter">
+<h2><span class="sec-num">${nTime}.</span><span class="accent"></span>${t("bplan_timeline_milestones")}</h2>
+<div class="section"><table><thead><tr><th>Milestone</th><th>Timeframe</th><th>Description</th></tr></thead><tbody>${milestonesHtml}</tbody></table></div>
+</div>` : ""}
 
 ${risksHtml ? `
-<h2><span class="accent"></span>${t("bplan_risk_assessment")}</h2>
-<div class="section"><table><thead><tr><th>Risk</th><th>Likelihood</th><th>Mitigation</th></tr></thead><tbody>${risksHtml}</tbody></table></div>` : ""}
+<div class="chapter">
+<h2><span class="sec-num">${nRisk}.</span><span class="accent"></span>${t("bplan_risk_assessment")}</h2>
+<div class="section"><table><thead><tr><th>Risk</th><th>Likelihood</th><th>Mitigation</th></tr></thead><tbody>${risksHtml}</tbody></table></div>
+</div>` : ""}
 
 ${plan.next_steps?.length ? `
-<h2><span class="accent"></span>Next Steps</h2>
-<div class="section"><ul class="next-steps">${listItems(plan.next_steps)}</ul></div>` : ""}
+<div class="chapter">
+<h2><span class="sec-num">${nNext}.</span><span class="accent"></span>Next Steps</h2>
+<div class="section"><ul class="next-steps">${listItems(plan.next_steps)}</ul></div>
+</div>` : ""}
 
-<div class="footer">
+<div class="footer-page">
   <div class="footer-brand">iAI<span class="tm">\u2122</span></div>
   <div class="footer-product">Clarity</div>
   <div class="footer-tagline">Your thinking, sharpened.</div>
