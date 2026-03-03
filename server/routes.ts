@@ -384,7 +384,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat", async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);
-      const { message, conversation_history, language } = req.body;
+      const { message, conversation_history, language, force_topic } = req.body;
 
       if (!message?.trim()) {
         return res.status(400).json({ error: "Message is required" });
@@ -506,6 +506,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages.push({
           role: "system",
           content: `Recent session context (most recent first):\n${contextLines}`,
+        });
+      }
+
+      if (force_topic) {
+        messages.push({
+          role: "system",
+          content: `TOPIC OVERRIDE: This message is a continuation of the topic "${force_topic}". You MUST use exactly "${force_topic}" as the topic in your JSON response. Do NOT create a new topic or append words like "MVP" to it.`,
         });
       }
 

@@ -534,7 +534,7 @@ export default function ChatScreen() {
     const mvp = item.marketResearch.mvp_route;
     const topic = item.topic || "this idea";
     const shortDisplay = `${t("explore_mvp")}: ${topic}`;
-    const fullPrompt = `Let's dig deeper into the MVP for ${topic}. You mentioned "${mvp.approach}" - walk me through how to actually start this, step by step. What tools, costs, timeline, and requirements do I need? Give me the full MVP blueprint.`;
+    const fullPrompt = `Continue the topic "${topic}" - now let's dig deeper into the MVP. You mentioned "${mvp.approach}" - walk me through how to actually start this, step by step. What tools, costs, timeline, and requirements do I need? Give me the full MVP blueprint. IMPORTANT: Keep the same topic name "${topic}", do not create a new topic.`;
 
     const userMsg: Message = {
       id: Date.now().toString() + "_user",
@@ -556,7 +556,7 @@ export default function ChatScreen() {
           .slice(0, 6)
           .reverse()
           .map((m) => ({ role: m.role, text: m.text.substring(0, 200), ...(m.topic ? { topic: m.topic } : {}) }));
-        const res: ChatResponse = await sendMessage(fullPrompt, userApiKey, convHist, language);
+        const res: ChatResponse = await sendMessage(fullPrompt, userApiKey, convHist, language, topic);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         const aiMsg: Message = {
           id: Date.now().toString() + "_ai",
@@ -666,6 +666,7 @@ export default function ChatScreen() {
           maxToRenderPerBatch={3}
           windowSize={7}
           removeClippedSubviews={Platform.OS !== "web"}
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
         />
       )}
 
