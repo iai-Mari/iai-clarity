@@ -545,6 +545,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!tier || !["free", "own_key", "subscribed"].includes(tier)) {
         return res.status(400).json({ error: "Invalid tier." });
       }
+
+      if (tier === "subscribed") {
+        const rcApiKey = process.env.REVENUECAT_API_KEY || process.env.EXPO_PUBLIC_REVENUECAT_API_KEY || "";
+        let verified = false;
+        if (rcApiKey) {
+          try {
+            const rcRes = await fetch(`https://api.revenuecat.com/v1/subscribers/${userId}`, {
+              headers: { Authorization: `Bearer ${rcApiKey}` },
+            });
+            if (rcRes.ok) {
+              const rcData = await rcRes.json();
+              const entitlements = rcData?.subscriber?.entitlements || {};
+              const active = Object.values(entitlements).some((e: any) =>
+                e.expires_date === null || new Date(e.expires_date) > new Date()
+              );
+              if (active) verified = true;
+            }
+          } catch (rcErr) {
+            console.warn("RevenueCat verification failed, allowing tier update:", rcErr);
+            verified = true;
+          }
+        } else {
+          verified = true;
+        }
+        if (!verified) {
+          return res.status(403).json({ error: "No active subscription found." });
+        }
+      }
+
       await ensurePublicUser(userId);
       await supabaseAdmin.from("users").update({ tier }).eq("id", userId);
       return res.json({ tier });
