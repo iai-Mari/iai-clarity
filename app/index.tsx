@@ -50,8 +50,19 @@ export default function LoginScreen() {
 
   if (loading || checkingOnboarding) {
     return (
-      <View style={[styles.container, { justifyContent: "center" }]}>
-        <ActivityIndicator color={Colors.ACCENT} />
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <View style={styles.logoGlow}>
+          <View style={styles.logoContainer}>
+            <View style={styles.logoInnerHighlight}>
+              <View style={styles.logoRow}>
+                <Text style={styles.brandLogo}>iAI</Text>
+                <Text style={styles.brandTM}>{"\u2122"}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+        <Text style={[styles.appName, { marginTop: 16 }]}>Clarity</Text>
+        <ActivityIndicator color={Colors.ACCENT} style={{ marginTop: 24 }} />
       </View>
     );
   }
@@ -104,10 +115,14 @@ export default function LoginScreen() {
         ]}
       >
         <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            <View style={styles.logoRow}>
-              <Text style={styles.brandLogo}>iAI</Text>
-              <Text style={styles.brandTM}>{"\u2122"}</Text>
+          <View style={styles.logoGlow}>
+            <View style={styles.logoContainer}>
+              <View style={styles.logoInnerHighlight}>
+                <View style={styles.logoRow}>
+                  <Text style={styles.brandLogo}>iAI</Text>
+                  <Text style={styles.brandTM}>{"\u2122"}</Text>
+                </View>
+              </View>
             </View>
           </View>
           <Text style={styles.appName}>Clarity</Text>
@@ -193,13 +208,33 @@ const styles = StyleSheet.create({
     marginTop: 60,
     gap: 12,
   },
+  logoGlow: {
+    borderRadius: 28,
+    padding: 2,
+    backgroundColor: "rgba(200,180,255,0.06)",
+    shadowColor: "#A78BFA",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 30,
+    elevation: 20,
+  },
   logoContainer: {
-    backgroundColor: Colors.BACKGROUND,
-    borderRadius: 20,
-    paddingHorizontal: 28,
-    paddingVertical: 16,
+    backgroundColor: "#0E0E18",
+    borderRadius: 26,
+    paddingHorizontal: 36,
+    paddingVertical: 22,
     borderWidth: 1,
-    borderColor: "rgba(200,180,255,0.12)",
+    borderColor: "rgba(200,180,255,0.10)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 15,
+  },
+  logoInnerHighlight: {
+    borderRadius: 14,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
   },
   logoRow: {
     flexDirection: "row" as const,
@@ -207,23 +242,26 @@ const styles = StyleSheet.create({
   },
   brandLogo: {
     fontFamily: "Inter_700Bold",
-    fontSize: 52,
+    fontSize: 56,
     color: "#FFFFFF",
-    letterSpacing: -1.8,
+    letterSpacing: -2,
+    textShadowColor: "rgba(167,139,250,0.35)",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
   },
   brandTM: {
     fontFamily: "Inter_500Medium",
-    fontSize: 10,
-    color: "rgba(200,180,255,0.5)",
-    marginTop: 6,
-    marginLeft: 1,
+    fontSize: 11,
+    color: "rgba(200,180,255,0.55)",
+    marginTop: 8,
+    marginLeft: 2,
   },
   appName: {
     fontFamily: "Inter_700Bold",
     fontSize: 28,
     color: Colors.TEXT_PRIMARY,
     letterSpacing: -0.5,
-    marginTop: -2,
+    marginTop: 4,
   },
   tagline: {
     fontFamily: "Inter_400Regular",
