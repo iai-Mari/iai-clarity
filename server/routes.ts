@@ -1125,6 +1125,32 @@ Summarize and analyze this content. Store it in your structured response as you 
     }
   });
 
+  app.get("/api/recap/thread", async (req, res) => {
+    try {
+      const userId = await verifyToken(req.headers.authorization);
+      const { topic } = req.query;
+      if (!topic || typeof topic !== "string") {
+        return res.status(400).json({ error: "Topic is required" });
+      }
+
+      const { data, error } = await supabaseAdmin
+        .from("sessions")
+        .select("id, topic, user_message, ai_response, next_question, created_at")
+        .eq("user_id", userId)
+        .ilike("topic", topic.trim())
+        .order("created_at", { ascending: true })
+        .limit(50);
+
+      if (error) throw new Error(error.message);
+      return res.json(data ?? []);
+    } catch (err: any) {
+      if (err.message?.includes("token") || err.message?.includes("auth")) {
+        return res.status(401).json({ error: err.message });
+      }
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   app.get("/api/daily-brief", async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);
@@ -1574,9 +1600,10 @@ Every sentence must be specific to THIS user's idea, THIS market, and THIS conve
 
 EVERY NUMBER NEEDS AN ASSUMPTION:
 For every financial figure, state the assumption inline. Examples of the REQUIRED format:
-- "Assuming 2% conversion of 500 monthly app store visitors = 10 paying users at R$29/month = R$290 MRR"
-- "CAC estimated at R$45 based on average Brazilian SaaS customer acquisition cost (source: Leadlovers case study from web research)"
-- "Startup costs: R$180 total, broken down as: domain R$40 (Registro.br annual rate), Canva Pro R$35/month x 1 month, remaining R$105 for initial Instagram ads at R$5/day x 21 days"
+- "Assuming 2% conversion of 500 monthly app store visitors = 10 paying users at $9.99/month = $99.90 MRR"
+- "CAC estimated at $25 based on average SaaS customer acquisition cost in [target market] (source: web research)"
+- "Startup costs: $150 total, broken down as: domain $12/year, Canva Pro $13/month x 1 month, remaining $125 for initial social media ads at $5/day x 25 days"
+CURRENCY RULE: Default to USD ($) unless the user's budget explicitly uses a different currency. If budget says "R$200", use BRL. If budget says "500 DKK", use DKK. If budget says "$500" or has no currency symbol, use USD.
 If data is NOT available from web research or session context, say "No comparable data found - this is an estimate based on [reasoning]" rather than inserting a placeholder number.
 
 SESSION-SPECIFIC CONTENT RULES:
@@ -1592,7 +1619,7 @@ FINANCIAL PROJECTIONS - REQUIRED FORMAT:
    - Best case (optimistic assumptions, e.g. 5% conversion, 3% churn)
    - Base case (moderate assumptions, e.g. 2% conversion, 5% churn)
    - Worst case (conservative assumptions, e.g. 1% conversion, 8% churn)
-4. BREAK-EVEN: State the specific month with visible math. Example: "Break-even at Month 4. Cumulative costs by Month 4: R$720 (R$180 startup + R$135/month x 4). Cumulative revenue by Month 4: R$870 (10 users x R$29 x 3 months, growing 15%/month). Net positive: R$150."
+4. BREAK-EVEN: State the specific month with visible math. Example: "Break-even at Month 4. Cumulative costs by Month 4: $520 ($150 startup + $92/month x 4). Cumulative revenue by Month 4: $600 (10 users x $9.99 x 3 months, growing 15%/month). Net positive: $80."
 
 TONE: Confident and specific. Do not hedge with "approximately" or "around" - state the number and its assumption. If uncertain, say "No data available for this specific metric - estimated at X based on [reasoning]."
 
@@ -1603,12 +1630,12 @@ FORMATTING:
 
 CRITICAL BUDGET RULES (HIGHEST PRIORITY):
 - The user's stated BUDGET RANGE "${intake?.budget || "Not specified"}" is the ABSOLUTE MAXIMUM for ALL costs combined. Non-negotiable.
-- Extract the numeric budget value. R$200 = 200 BRL ceiling. $500 = $500 ceiling.
+- Extract the numeric budget value and its currency. $500 = 500 USD ceiling. R$200 = 200 BRL ceiling. 500 DKK = 500 DKK ceiling.
 - startup_costs MUST be LESS THAN OR EQUAL to the stated budget.
-- For budgets under $500 / R$1,000: ONLY free tools and platforms. No paid advertising, no hired help, no paid services.
-- For budgets under $1,000 / R$5,000: Allow one or two small paid tools (max $20/month each).
-- Monthly costs must respect the budget. R$200 total budget = near R$0 monthly costs.
-- Use the SAME CURRENCY as the user's budget throughout all financial sections.
+- For budgets under $500 USD equivalent: ONLY free tools and platforms. No paid advertising, no hired help, no paid services.
+- For budgets under $1,000 USD equivalent: Allow one or two small paid tools (max $20/month each).
+- Monthly costs must respect the budget. $200 total budget = near $0 monthly costs.
+- Use the SAME CURRENCY as the user's budget throughout all financial sections. If no currency specified, default to USD.
 - Always include a bootstrap path showing how to start with minimal money.${langInstruction}
 
 Return valid JSON ONLY in this exact structure:

@@ -85,6 +85,25 @@ export interface RecapSession {
   created_at: string;
 }
 
+export interface ThreadMessage {
+  id: string;
+  topic: string;
+  user_message: string;
+  ai_response: string;
+  next_question: string;
+  created_at: string;
+}
+
+export async function fetchThread(topic: string): Promise<ThreadMessage[]> {
+  const headers = await getAuthHeaders();
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/recap/thread", baseUrl);
+  url.searchParams.set("topic", topic);
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) throw new Error("Failed to load thread");
+  return res.json();
+}
+
 export interface UserProfile {
   tier: "free" | "subscribed" | "own_key";
   language: string;

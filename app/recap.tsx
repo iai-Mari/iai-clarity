@@ -16,7 +16,7 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
-import { fetchRecap, RecapSession, MarketResearch } from "@/lib/api";
+import { fetchRecap, fetchThread, RecapSession, ThreadMessage, MarketResearch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
@@ -117,15 +117,31 @@ function MarketResearchSection({ mr, t }: { mr: MarketResearch; t: (key: string)
 
 function SessionCard({ session, index, t }: { session: RecapSession; index: number; t: (key: string) => string }) {
   const [expanded, setExpanded] = useState(false);
+  const [thread, setThread] = useState<ThreadMessage[] | null>(null);
+  const [loadingThread, setLoadingThread] = useState(false);
+
+  const handleExpand = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const next = !expanded;
+    setExpanded(next);
+    if (next && !thread && session.topic) {
+      setLoadingThread(true);
+      try {
+        const data = await fetchThread(session.topic);
+        setThread(data);
+      } catch {
+        setThread(null);
+      } finally {
+        setLoadingThread(false);
+      }
+    }
+  }, [expanded, thread, session.topic]);
 
   return (
     <View>
       <Pressable
         style={[styles.card, expanded && styles.cardExpanded]}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setExpanded((v) => !v);
-        }}
+        onPress={handleExpand}
       >
         <View style={styles.cardHeader}>
           <View style={styles.cardMeta}>
@@ -151,19 +167,56 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
 
         {expanded && (
           <View style={styles.expandedContent}>
-            {session.user_message ? (
+            {loadingThread ? (
+              <ActivityIndicator color={Colors.ACCENT} style={{ marginVertical: 12 }} />
+            ) : thread && thread.length > 1 ? (
               <View style={styles.section}>
-                <Text style={styles.sectionLabel}>{t("you_wrote")}</Text>
-                <Text style={styles.sectionBody}>{session.user_message}</Text>
+                <Text style={styles.sectionLabel}>{t("full_conversation")} ({thread.length})</Text>
+                {thread.map((msg, i) => (
+                  <View key={msg.id} style={{ marginBottom: i < thread.length - 1 ? 16 : 0 }}>
+                    <View style={styles.bubbleUser}>
+                      <Text style={styles.bubbleUserText}>{msg.user_message}</Text>
+                    </View>
+                    {msg.ai_response ? (
+                      <View style={styles.bubbleAi}>
+                        <Text style={styles.bubbleAiText}>{stripMarkdown(msg.ai_response)}</Text>
+                      </View>
+                    ) : null}
+                    {msg.next_question && i === thread.length - 1 ? (
+                      <View style={styles.questionBox}>
+                        <View style={styles.questionLine} />
+                        <Text style={styles.questionText}>{msg.next_question}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ))}
               </View>
-            ) : null}
+            ) : (
+              <>
+                {session.user_message ? (
+                  <View style={styles.section}>
+                    <View style={styles.bubbleUser}>
+                      <Text style={styles.bubbleUserText}>{session.user_message}</Text>
+                    </View>
+                  </View>
+                ) : null}
 
-            {session.ai_response ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>{t("ai_response_label")}</Text>
-                <Text style={styles.sectionBody}>{stripMarkdown(session.ai_response)}</Text>
-              </View>
-            ) : null}
+                {session.ai_response ? (
+                  <View style={styles.section}>
+                    <View style={styles.bubbleAi}>
+                      <Text style={styles.bubbleAiText}>{stripMarkdown(session.ai_response)}</Text>
+                    </View>
+                  </View>
+                ) : null}
+
+                {session.next_question ? (
+                  <View style={styles.questionBox}>
+                    <View style={styles.questionLine} />
+                    <Text style={styles.questionText}>{session.next_question}</Text>
+                  </View>
+                ) : null}
+              </>
+            )}
 
             {session.extracted_decisions?.length > 0 ? (
               <View style={styles.section}>
@@ -186,13 +239,6 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
                     <Text style={styles.sectionBody}>{a}</Text>
                   </View>
                 ))}
-              </View>
-            ) : null}
-
-            {session.next_question ? (
-              <View style={styles.questionBox}>
-                <View style={styles.questionLine} />
-                <Text style={styles.questionText}>{session.next_question}</Text>
               </View>
             ) : null}
 
@@ -610,6 +656,38 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     fontSize: 12,
     color: "#FF8A50",
+  },
+  bubbleUser: {
+    alignSelf: "flex-end" as const,
+    backgroundColor: Colors.ACCENT_DIM,
+    borderRadius: 14,
+    borderBottomRightRadius: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    maxWidth: "85%" as any,
+    marginBottom: 6,
+  },
+  bubbleUserText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_PRIMARY,
+    lineHeight: 21,
+  },
+  bubbleAi: {
+    alignSelf: "flex-start" as const,
+    backgroundColor: Colors.SURFACE_2,
+    borderRadius: 14,
+    borderBottomLeftRadius: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    maxWidth: "85%" as any,
+    marginBottom: 6,
+  },
+  bubbleAiText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_SECONDARY,
+    lineHeight: 21,
   },
 });
 
