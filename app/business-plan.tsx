@@ -307,9 +307,11 @@ export default function BusinessPlanScreen() {
   const [revenueModel, setRevenueModel] = useState("");
 
   const pulseAnim = useRef(new Animated.Value(0.3)).current;
+  const [showStillWorking, setShowStillWorking] = useState(false);
 
   useEffect(() => {
     if (phase === "generating") {
+      setShowStillWorking(false);
       const loop = Animated.loop(
         Animated.sequence([
           Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
@@ -317,7 +319,10 @@ export default function BusinessPlanScreen() {
         ])
       );
       loop.start();
-      return () => loop.stop();
+      const timer = setTimeout(() => setShowStillWorking(true), 30000);
+      return () => { loop.stop(); clearTimeout(timer); };
+    } else {
+      setShowStillWorking(false);
     }
   }, [phase]);
 
@@ -522,6 +527,13 @@ export default function BusinessPlanScreen() {
           <Text style={styles.generatingTitle}>{t("bplan_generating")}</Text>
           <Text style={styles.generatingSub}>{t("bplan_generating_sub")}</Text>
           <ActivityIndicator color={Colors.ACCENT} style={{ marginTop: 20 }} />
+          {showStillWorking && (
+            <View style={styles.stillWorkingBox}>
+              <Feather name="clock" size={16} color={Colors.ACCENT} />
+              <Text style={styles.stillWorkingText}>{t("bplan_still_working")}</Text>
+              <Text style={styles.stillWorkingHint}>{t("bplan_still_working_hint")}</Text>
+            </View>
+          )}
         </View>
       )}
 
@@ -857,6 +869,31 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 8,
     lineHeight: 20,
+  },
+  stillWorkingBox: {
+    marginTop: 28,
+    backgroundColor: "rgba(200,180,255,0.08)",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(200,180,255,0.15)",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    alignItems: "center",
+    gap: 8,
+  },
+  stillWorkingText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+    color: Colors.TEXT_PRIMARY,
+    textAlign: "center",
+    lineHeight: 21,
+  },
+  stillWorkingHint: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: Colors.TEXT_SECONDARY,
+    textAlign: "center",
+    lineHeight: 18,
   },
   planTitle: {
     fontFamily: "Inter_700Bold",
