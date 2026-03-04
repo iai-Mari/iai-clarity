@@ -8,8 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "ios": {
-        "simulator": false,
-        "bundleIdentifier": "com.getiai.jay"
+        "simulator": false
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
@@ -20,8 +19,7 @@
     "preview": {
       "distribution": "internal",
       "ios": {
-        "buildConfiguration": "Release",
-        "bundleIdentifier": "com.getiai.jay"
+        "buildConfiguration": "Release"
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
@@ -32,9 +30,7 @@
     "production": {
       "distribution": "store",
       "ios": {
-        "buildConfiguration": "Release",
-        "bundleIdentifier": "com.getiai.jay",
-        "appleTeamId": "V7K9P3K2C3"
+        "buildConfiguration": "Release"
       },
       "autoIncrement": true,
       "env": {
