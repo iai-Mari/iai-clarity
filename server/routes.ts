@@ -1531,8 +1531,16 @@ ${opportunitiesHtml ? `<div class="chapter"><h2><span class="accent"></span>Oppo
         return parts.join("\n");
       }).join("\n\n---\n\n");
 
+      const targetMarket = sessionContext.includes("Brasil") || sessionContext.includes("Brazil") ? "Brazil" :
+        sessionContext.includes("Denmark") || sessionContext.includes("Danmark") ? "Denmark" :
+        sessionContext.includes("US") || sessionContext.includes("United States") || sessionContext.includes("America") ? "United States" : "";
+
+      const searchQuery = targetMarket
+        ? `${topic} ${targetMarket} market size competitors 2025`
+        : `${topic} market size competitors 2025`;
+
       const webResearch = await getWebResearch(
-        `${topic} business plan market analysis competitive landscape`,
+        searchQuery,
         aiClient,
         { topic }
       );
