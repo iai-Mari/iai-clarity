@@ -16,7 +16,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as SecureStore from "expo-secure-store";
-import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import { useRevenueCat, ENTITLEMENT_ID } from "@/lib/revenuecat";
@@ -205,22 +204,9 @@ export default function ProfileScreen() {
               {!isProUser && profile?.tier !== "subscribed" && (
                 <Pressable
                   style={({ pressed }) => [styles.upgradeBtn, { opacity: pressed ? 0.8 : 1 }]}
-                  onPress={async () => {
+                  onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    try {
-                      const result = await RevenueCatUI.presentPaywallIfNeeded({
-                        requiredEntitlementIdentifier: ENTITLEMENT_ID,
-                        displayCloseButton: true,
-                      });
-                      if (result === PAYWALL_RESULT.PURCHASED || result === PAYWALL_RESULT.RESTORED) {
-                        await refreshCustomerInfo();
-                        try { await updateTier("subscribed"); } catch {}
-                        setProfile((p) => p ? { ...p, tier: "subscribed" } : p);
-                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                      }
-                    } catch (err) {
-                      console.warn("Paywall error:", err);
-                    }
+                    router.push("/paywall");
                   }}
                 >
                   <Text style={styles.upgradeBtnText}>
