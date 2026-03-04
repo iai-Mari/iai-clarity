@@ -208,7 +208,7 @@ Always return valid JSON ONLY in this exact structure:
   "summary": "2-3 sentence distillation of the user's thinking",
   "decisions": ["decision 1", "decision 2"],
   "assumptions": ["assumption 1", "assumption 2"],
-  "next_question": "one sharp question that advances clarity",
+  "next_question": "one assumption-challenging question - must challenge a belief or decision the user is making, not just ask for more information. Bad example: 'What features are you thinking about?' Good example: 'You're assuming people will pay for this - what's your evidence they won't just use ChatGPT for free?' If the user is brainstorming, challenge the riskiest assumption in their idea.",
   "response_text": "your conversational response in PLAIN TEXT - no markdown, no **, no ##. Include real ideas when asked, reference research facts when provided, and end with a tangible next step",
   "connected_thoughts": ["specific connection to a past thought with date and context", "another if relevant"],
   "market_research": null or {
@@ -1660,7 +1660,7 @@ Return valid JSON ONLY in this exact structure:
         model: "gpt-4o",
         messages: [
           { role: "system", content: bpSystemPrompt },
-          { role: "user", content: `Generate a comprehensive business plan for "${topic}".` },
+          { role: "user", content: `Generate a comprehensive business plan for "${intake?.idea_name?.trim() || topic}".${intake?.idea_name?.trim() ? ` Use "${intake.idea_name.trim()}" as the business/product name in the plan title and throughout.` : ""}` },
         ],
         max_completion_tokens: 8192,
         response_format: { type: "json_object" },

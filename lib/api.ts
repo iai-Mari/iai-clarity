@@ -376,7 +376,7 @@ export interface BusinessPlanResult {
 
 export async function generateBusinessPlan(
   topic: string,
-  intake: { target_market: string; target_audience: string; budget: string; timeline: string; revenue_model: string },
+  intake: { idea_name?: string; target_market: string; target_audience: string; budget: string; timeline: string; revenue_model: string },
   language?: string,
   userApiKey?: string
 ): Promise<BusinessPlanResult> {

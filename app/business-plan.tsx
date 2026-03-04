@@ -299,6 +299,7 @@ export default function BusinessPlanScreen() {
   const [savedId, setSavedId] = useState<string | null>(planId ?? null);
   const [downloading, setDownloading] = useState(false);
 
+  const [ideaName, setIdeaName] = useState("");
   const [targetMarket, setTargetMarket] = useState("");
   const [targetAudience, setTargetAudience] = useState("");
   const [budget, setBudget] = useState("");
@@ -349,12 +350,13 @@ export default function BusinessPlanScreen() {
       }
       const result = await generateBusinessPlan(
         topic,
-        { target_market: targetMarket, target_audience: targetAudience, budget, timeline, revenue_model: revenueModel },
+        { idea_name: ideaName, target_market: targetMarket, target_audience: targetAudience, budget, timeline, revenue_model: revenueModel },
         language,
         userApiKey
       );
       setPlan(result.plan);
       setSavedId(result.id);
+      if (ideaName.trim()) setResolvedTopic(ideaName.trim());
       setPhase("result");
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err: any) {
@@ -365,7 +367,7 @@ export default function BusinessPlanScreen() {
       }
       Alert.alert("Error", err.message || "Could not generate business plan.");
     }
-  }, [topic, targetMarket, targetAudience, budget, timeline, revenueModel, language]);
+  }, [topic, ideaName, targetMarket, targetAudience, budget, timeline, revenueModel, language]);
 
   const handleDownload = useCallback(async () => {
     if (!plan || downloading) return;
@@ -422,6 +424,19 @@ export default function BusinessPlanScreen() {
             </View>
 
             <Text style={styles.intakeTitle}>{t("bplan_intake_title")}</Text>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>{t("bplan_idea_name")}</Text>
+              <TextInput
+                style={styles.fieldInput}
+                value={ideaName}
+                onChangeText={setIdeaName}
+                placeholder={t("bplan_idea_name_placeholder")}
+                placeholderTextColor={Colors.TEXT_MUTED}
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
+            </View>
 
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>{t("bplan_target_market")}</Text>
