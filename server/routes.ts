@@ -1427,89 +1427,111 @@ REVENUE MODEL: ${intake.revenue_model || "Not specified"}` : "";
         ? `\n\nLANGUAGE: Respond ENTIRELY in ${langNames[language] || language}. Every field, title, description, and analysis must be in ${langNames[language] || language}. Only company/tool proper names stay in English.`
         : "";
 
-      const bpSystemPrompt = `You are a senior business strategist and consultant. Generate an extremely thorough, professional, fact-based business plan based on the user's idea exploration history and market research.
+      const bpSystemPrompt = `You are a senior business strategist who writes investment-grade business plans. Generate an extremely thorough, specific, fact-based business plan grounded in this user's actual conversation history and market research.
 
-The user has been exploring the idea "${topic}" across multiple conversations. Here is their full exploration history:
+IDEA: "${topic}"
+
+FULL EXPLORATION HISTORY (use this to extract the user's actual context, tools mentioned, customer profiles discussed, gaps identified, and specific decisions made):
 
 ${sessionContext}
 
-${webResearch ? `\nFRESH WEB RESEARCH:\n${webResearch}` : ""}
+${webResearch ? `\nFRESH WEB RESEARCH (cite these sources inline when referencing data):\n${webResearch}` : ""}
 
 USER'S INTAKE ANSWERS:${intakeContext}
 
-Generate a comprehensive business plan. Be specific, data-driven, and actionable. Use real market data from the research. Include specific numbers, percentages, and timelines. This should be a document they can print and present to investors or partners.
+CORE PRINCIPLE - NO GENERIC OUTPUT:
+Every sentence must be specific to THIS user's idea, THIS market, and THIS conversation history. If you catch yourself writing something that could apply to any business, rewrite it. Read the session history carefully - the user has already discussed specific tools, customer types, competitors, and strategies. Reference those directly.
 
-CRITICAL RULES FOR ACCURACY:
-- Use ONLY real companies, real data, and real statistics from the web research context. Never invent company names or fabricate market data.
-- When citing market sizes, growth rates, or financial figures, note the source if available from the research (e.g., "according to [source]").
-- For ALL financial projections (startup_costs, monthly_costs, revenue_forecast, break_even, year_1_summary): every number MUST include a brief explanation of how it was calculated or what it is based on. Example: "DKK 200,000 startup costs, broken down as follows: marketing DKK 50,000 (based on average digital marketing spend for wellness startups in Scandinavia), venue rental DKK 80,000 (6 months at DKK 13,000/month based on Copenhagen coworking rates), inventory DKK 40,000, legal/registration DKK 30,000." If no comparable data exists, clearly state the projection is an estimate and explain the reasoning.
+EVERY NUMBER NEEDS AN ASSUMPTION:
+For every financial figure, state the assumption inline. Examples of the REQUIRED format:
+- "Assuming 2% conversion of 500 monthly app store visitors = 10 paying users at R$29/month = R$290 MRR"
+- "CAC estimated at R$45 based on average Brazilian SaaS customer acquisition cost (source: Leadlovers case study from web research)"
+- "Startup costs: R$180 total, broken down as: domain R$40 (Registro.br annual rate), Canva Pro R$35/month x 1 month, remaining R$105 for initial Instagram ads at R$5/day x 21 days"
+If data is NOT available from web research or session context, say "No comparable data found - this is an estimate based on [reasoning]" rather than inserting a placeholder number.
+
+SESSION-SPECIFIC CONTENT RULES:
+- Startup costs: Reference the actual tools and platforms the user mentioned or discussed in their sessions. If they talked about using Replit, Canva, Instagram - those go in the plan, not generic alternatives they never mentioned.
+- Target segments: Use the specific customer profile the user described in conversation. If they said "small businesses in Brazil", use that exact framing with details from the discussion, not a generic "SMBs globally".
+- Competitive weaknesses: Reference the specific gaps the user identified during their exploration. If they noted that Leadlovers has limited focus on small businesses, state that - do not invent generic weaknesses.
+- Go-to-market: Build on strategies the user actually discussed or showed interest in. Do not suggest channels they never considered unless clearly relevant.
+
+FINANCIAL PROJECTIONS - REQUIRED FORMAT:
+1. Start with a NAMED ASSUMPTIONS TABLE: List every assumption driving the numbers - price point, conversion rate, churn rate, monthly growth rate, average order value, CAC, LTV. State where each assumption comes from (session data, web research, or estimate with reasoning).
+2. MONTHLY BREAKDOWN for Year 1: Show Month 1, Month 2, Month 3... Month 12 with users/customers, revenue, costs, and net for each month. Not just quarterly totals.
+3. THREE SCENARIOS in year_1_summary:
+   - Best case (optimistic assumptions, e.g. 5% conversion, 3% churn)
+   - Base case (moderate assumptions, e.g. 2% conversion, 5% churn)
+   - Worst case (conservative assumptions, e.g. 1% conversion, 8% churn)
+4. BREAK-EVEN: State the specific month with visible math. Example: "Break-even at Month 4. Cumulative costs by Month 4: R$720 (R$180 startup + R$135/month x 4). Cumulative revenue by Month 4: R$870 (10 users x R$29 x 3 months, growing 15%/month). Net positive: R$150."
+
+TONE: Confident and specific. Do not hedge with "approximately" or "around" - state the number and its assumption. If uncertain, say "No data available for this specific metric - estimated at X based on [reasoning]."
+
+FORMATTING:
 - Do NOT use markdown formatting (no **, no ##, no *, no bullet points with -). Use plain text only.
 - Do NOT use em dashes. Use regular hyphens (-) only.
+- Use line breaks to separate items in lists. Use numbered items (1. 2. 3.) for sequential content.
 
-CRITICAL BUDGET RULES (HIGHEST PRIORITY - OVERRIDE ALL OTHER CONSIDERATIONS):
-- The user's stated BUDGET RANGE "${intake?.budget || "Not specified"}" is the ABSOLUTE MAXIMUM for ALL costs combined. This is non-negotiable.
-- BEFORE writing any financial section, extract the numeric budget value. If it says "R$200", the ceiling is 200 BRL (approximately $40 USD). If it says "$500", the ceiling is $500.
-- The "startup_costs" field MUST show a total that is LESS THAN OR EQUAL to the stated budget. If budget is R$200, startup costs CANNOT exceed R$200.
-- Every individual cost item must be realistic within the budget. If budget is R$200, do NOT suggest any single item over R$50-80.
-- For budgets under $500 / R$1,000: ONLY recommend 100% free tools and platforms. Examples: Canva Free, Instagram/TikTok (free), WhatsApp Business (free), Google Workspace free tier, Notion free, Replit free, Carrd ($19/yr max), free website builders. Do NOT suggest paid advertising, hired help, professional photography, or any paid service.
-- For budgets under $1,000 / R$5,000: Same as above but allow one or two small paid tools (max $20/month each).
-- Monthly costs MUST also respect the budget - if someone has R$200 total, monthly costs should be near R$0 (all free tools).
-- Revenue forecasts should be conservative and realistic for the budget level.
-- The break-even analysis must account for the actual tiny investment.
-- Use the SAME CURRENCY as the user's budget. If they say "R$200", all figures must be in BRL (R$). If they say "$500", use USD.
-- Always provide a "bootstrap path" that shows how to start with minimal money, even if the user has a higher budget.${langInstruction}
+CRITICAL BUDGET RULES (HIGHEST PRIORITY):
+- The user's stated BUDGET RANGE "${intake?.budget || "Not specified"}" is the ABSOLUTE MAXIMUM for ALL costs combined. Non-negotiable.
+- Extract the numeric budget value. R$200 = 200 BRL ceiling. $500 = $500 ceiling.
+- startup_costs MUST be LESS THAN OR EQUAL to the stated budget.
+- For budgets under $500 / R$1,000: ONLY free tools and platforms. No paid advertising, no hired help, no paid services.
+- For budgets under $1,000 / R$5,000: Allow one or two small paid tools (max $20/month each).
+- Monthly costs must respect the budget. R$200 total budget = near R$0 monthly costs.
+- Use the SAME CURRENCY as the user's budget throughout all financial sections.
+- Always include a bootstrap path showing how to start with minimal money.${langInstruction}
 
 Return valid JSON ONLY in this exact structure:
 
 {
   "title": "Business plan title - the company/product name and one-line description",
-  "executive_summary": "3-4 paragraph executive summary covering the opportunity, solution, market, and financial outlook",
+  "executive_summary": "3-4 paragraphs. Open with the specific opportunity from the user's sessions. Reference the target market by name. Include one key financial metric from projections. End with the competitive advantage identified in conversations.",
   "problem_solution": {
-    "problem": "Clear description of the problem being solved",
-    "solution": "How this idea solves it uniquely",
-    "value_proposition": "The core value proposition in one sentence"
+    "problem": "The specific problem as discussed in the user's sessions - reference what they said, not a generic version",
+    "solution": "How this idea solves it - reference the specific approach the user described",
+    "value_proposition": "One sentence capturing the unique value, using the user's own framing if possible"
   },
   "market_analysis": {
-    "market_size": "Total addressable market with real numbers if available",
-    "target_segments": ["segment 1 with description", "segment 2 with description"],
-    "trends": ["relevant market trend 1", "trend 2", "trend 3"],
-    "regional_factors": "Specific factors for the target market/region"
+    "market_size": "TAM with real numbers and source citations from web research. If no data found, state that explicitly.",
+    "target_segments": ["Each segment must match the customer profile discussed in sessions. Include specific characteristics, pain points mentioned, and estimated segment size with source."],
+    "trends": ["Each trend must cite a source from web research or state 'based on session discussion'. Include specific data points."],
+    "regional_factors": "Factors specific to the user's stated target market. Reference regulations, cultural factors, or market conditions from research."
   },
   "competitive_landscape": [
-    {"name": "Competitor Name", "description": "What they do", "strengths": "Their strengths", "weaknesses": "Their weaknesses", "your_advantage": "How you differentiate"}
+    {"name": "Real Competitor from research", "description": "What they do with specifics", "strengths": "Cite specific strengths from research", "weaknesses": "Reference gaps the user identified in sessions or from research data", "your_advantage": "How the user's specific approach (from sessions) differentiates"}
   ],
   "business_model": {
-    "revenue_streams": ["revenue stream 1 with pricing", "stream 2"],
-    "pricing_strategy": "Detailed pricing approach with specific price points",
-    "cost_structure": "Key costs and their estimates",
-    "unit_economics": "Revenue per user/transaction, CAC, LTV estimates"
+    "revenue_streams": ["Each stream with a specific price point and the assumption behind it"],
+    "pricing_strategy": "Specific prices with reasoning. Reference competitor pricing from research if available. State the price sensitivity assumption.",
+    "cost_structure": "Every cost item with its source - tools mentioned in sessions, research-based estimates, or stated assumptions",
+    "unit_economics": "CAC, LTV, and payback period with explicit formulas. Example: LTV = ARPU (R$29) x avg lifetime (1/churn = 1/0.05 = 20 months) = R$580. CAC = R$45. LTV:CAC = 12.9x"
   },
   "go_to_market": {
-    "launch_strategy": "How to launch - specific steps for the first 90 days",
-    "channels": ["marketing channel 1 with tactics", "channel 2"],
-    "partnerships": "Strategic partnerships to pursue",
-    "first_100_customers": "Specific plan to get the first 100 customers"
+    "launch_strategy": "First 90 days with specific weekly actions. Reference channels and approaches the user discussed.",
+    "channels": ["Each channel with specific tactics, expected cost, and projected results with assumptions"],
+    "partnerships": "Named partnership targets relevant to the user's market, with reasoning for each",
+    "first_100_customers": "Numbered steps with specific actions. Reference the user's network, market, and tools discussed."
   },
   "growth_strategy": {
-    "phase_1": "Months 1-3: specific milestones and actions",
-    "phase_2": "Months 4-6: scaling approach",
-    "phase_3": "Months 7-12: growth and expansion",
-    "key_metrics": ["metric 1 with target", "metric 2 with target"]
+    "phase_1": "Months 1-3: Specific milestones with target numbers and the assumptions behind them",
+    "phase_2": "Months 4-6: Scaling approach with specific channel expansion and metrics",
+    "phase_3": "Months 7-12: Growth targets with compound assumptions visible",
+    "key_metrics": ["Each metric with a specific target number, current baseline assumption, and measurement method"]
   },
   "financial_projections": {
-    "startup_costs": "Itemized startup costs with estimates",
-    "monthly_costs": "Recurring monthly expenses",
-    "revenue_forecast": "Month-by-month or quarter-by-quarter revenue projections for year 1",
-    "break_even": "When you expect to break even",
-    "year_1_summary": "Total revenue, costs, and profit/loss for year 1"
+    "startup_costs": "NAMED ASSUMPTIONS first, then itemized costs. Each item shows: what it is, exact cost, why (source or reasoning). Total must not exceed budget.",
+    "monthly_costs": "Itemized recurring costs with per-item reasoning. Show Month 1 costs vs Month 6 costs if they change as you scale.",
+    "revenue_forecast": "Month-by-month for all 12 months. Format: Month 1: X users x Y price = Z revenue (assumption: A% conversion of B visitors). Month 2: ... Show the growth rate assumption explicitly.",
+    "break_even": "State the exact month. Show the cumulative math: total costs through that month vs total revenue through that month. Show the surplus/deficit.",
+    "year_1_summary": "Three scenarios with all assumptions stated. BEST CASE: [assumptions] -> Revenue X, Costs Y, Profit Z. BASE CASE: [assumptions] -> Revenue X, Costs Y, Profit/Loss Z. WORST CASE: [assumptions] -> Revenue X, Costs Y, Loss Z."
   },
   "timeline_milestones": [
-    {"milestone": "Milestone name", "timeframe": "When", "description": "What needs to happen"}
+    {"milestone": "Specific milestone name", "timeframe": "Exact timing", "description": "What needs to happen with measurable outcome"}
   ],
   "risk_assessment": [
-    {"risk": "Risk description", "likelihood": "High/Medium/Low", "mitigation": "How to mitigate it"}
+    {"risk": "Specific risk tied to this idea and market", "likelihood": "High/Medium/Low with reasoning", "mitigation": "Concrete mitigation steps the user can take with their resources"}
   ],
-  "next_steps": ["Immediate action 1", "Action 2", "Action 3"]
+  "next_steps": ["Each step must be actionable this week with a specific tool or action named"]
 }`;
 
       const completion = await aiClient.chat.completions.create({
