@@ -736,7 +736,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (force_topic) {
         messages.push({
           role: "system",
-          content: `TOPIC OVERRIDE: This message is a continuation of the topic "${force_topic}". You MUST use exactly "${force_topic}" as the topic in your JSON response. Do NOT create a new topic or append words like "MVP" to it.`,
+          content: `TOPIC OVERRIDE: The user is continuing an ongoing conversation about "${force_topic}". This is a FOLLOW-UP reply to your previous question or response - NOT a new idea dump. You MUST use exactly "${force_topic}" as the topic in your JSON response. Do NOT create a new topic, do NOT rename it, do NOT append words like "MVP" or "Strategy" to it. Treat the user's message as a direct continuation: engage with what they said, build on the previous exchange, spar with their thinking, and ask a deeper follow-up question.`,
         });
       }
 
@@ -761,7 +761,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { topic: rawTopic, summary, decisions, assumptions, next_question, response_text, connected_thoughts, market_research, mvp_blueprint } = parsed;
 
-      const topic = force_topic ? rawTopic : (rawTopic ? await resolveExistingTopic(userId, rawTopic) : null);
+      const topic = force_topic ? force_topic : (rawTopic ? await resolveExistingTopic(userId, rawTopic) : null);
 
       const insertData: any = {
         user_id: userId,
