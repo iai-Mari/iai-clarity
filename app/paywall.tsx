@@ -34,6 +34,15 @@ export default function PaywallScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setPurchasing(true);
     try {
+      try {
+        await Purchases.getCustomerInfo();
+      } catch (sdkErr) {
+        console.warn("RevenueCat SDK not ready:", sdkErr);
+        Alert.alert(t("error") || "Error", t("purchase_failed") || "Subscription service is not available right now. Please try again later.");
+        setPurchasing(false);
+        return;
+      }
+
       const pkg = currentOffering?.monthly ?? currentOffering?.availablePackages?.[0];
       if (!pkg) {
         Alert.alert(t("error") || "Error", t("no_products_available") || "No subscription products available. Please try again later.");

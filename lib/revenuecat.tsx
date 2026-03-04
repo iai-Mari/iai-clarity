@@ -34,8 +34,9 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const init = async () => {
       if (!REVENUECAT_API_KEY) {
-        console.warn("RevenueCat API key not set");
+        console.warn("RevenueCat API key not set - EXPO_PUBLIC_REVENUECAT_API_KEY is empty");
         setLoading(false);
+        setInitialized(true);
         return;
       }
 

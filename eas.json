@@ -36,7 +36,8 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://zzxccqedbdfhlflymfkz.supabase.co/",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6eGNjcWVkYmRmaGxmbHltZmt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNjQ2MDgsImV4cCI6MjA4Nzg0MDYwOH0.GTdl8wK8vqOJvqOUOUdWQb28Bi42T_VWnnyXWVWscEA",
-        "EXPO_PUBLIC_DOMAIN": "i-ai-clarity.replit.app"
+        "EXPO_PUBLIC_DOMAIN": "i-ai-clarity.replit.app",
+        "EXPO_PUBLIC_REVENUECAT_API_KEY": "appl_qcvKFbFPIsGlhTzDeCJzwLeJjEx"
       }
     }
   },
