@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.getiai.jay",
-      "buildNumber": "54",
+      "buildNumber": "56",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "iAI Clarity uses the microphone to transcribe your voice into text for thinking sessions.",
         "UIBackgroundModes": []
