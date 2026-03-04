@@ -27,7 +27,7 @@ import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
 
 function buildPdfHtml(plan: any, topic: string, t: (k: string) => string): string {
-  const esc = (s: string) => (s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>");
+  const esc = (s: any): string => { const v = typeof s === "string" ? s : s == null ? "" : typeof s === "object" ? JSON.stringify(s) : String(s); return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>"); };
 
   const competitorsHtml = (plan.competitive_landscape ?? []).map((c: any) =>
     `<tr><td class="td-name">${esc(c.name)}</td><td>${esc(c.description)}</td><td>${esc(c.strengths)}</td><td>${esc(c.weaknesses)}</td><td class="td-adv">${esc(c.your_advantage)}</td></tr>`
@@ -42,7 +42,7 @@ function buildPdfHtml(plan: any, topic: string, t: (k: string) => string): strin
     return `<tr><td>${esc(r.risk)}</td><td><span class="badge" style="color:${lColor};border-color:${lColor}">${esc(r.likelihood)}</span></td><td>${esc(r.mitigation)}</td></tr>`;
   }).join("");
 
-  const listItems = (arr: any[]) => arr?.map((i: string) => `<li>${esc(i)}</li>`).join("") ?? "";
+  const listItems = (arr: any[]) => arr?.map((i: any) => `<li>${esc(i)}</li>`).join("") ?? "";
 
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
