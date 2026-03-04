@@ -1133,9 +1133,13 @@ Summarize and analyze this content. Store it in your structured response as you 
         return res.status(400).json({ error: "Topic is required" });
       }
 
+      const selectFields = isMarketResearchReady()
+        ? "id, topic, user_message, ai_response, summary, extracted_decisions, assumptions, next_question, market_research, created_at"
+        : "id, topic, user_message, ai_response, summary, extracted_decisions, assumptions, next_question, created_at";
+
       const { data, error } = await supabaseAdmin
         .from("sessions")
-        .select("id, topic, user_message, ai_response, next_question, created_at")
+        .select(selectFields)
         .eq("user_id", userId)
         .ilike("topic", topic.trim())
         .order("created_at", { ascending: true })

@@ -90,7 +90,11 @@ export interface ThreadMessage {
   topic: string;
   user_message: string;
   ai_response: string;
+  summary: string;
+  extracted_decisions: string[];
+  assumptions: string[];
   next_question: string;
+  market_research?: MarketResearch | null;
   created_at: string;
 }
 

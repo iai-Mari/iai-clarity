@@ -142,11 +142,21 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
     topic: session.topic,
     user_message: session.user_message,
     ai_response: session.ai_response,
+    summary: session.summary,
+    extracted_decisions: session.extracted_decisions,
+    assumptions: session.assumptions,
     next_question: session.next_question,
+    market_research: session.market_research,
     created_at: session.created_at,
   }];
 
   const lastMsg = msgs[msgs.length - 1];
+
+  const allDecisions = msgs.flatMap((m) => m.extracted_decisions ?? []).filter(Boolean);
+  const uniqueDecisions = [...new Set(allDecisions)];
+  const allAssumptions = msgs.flatMap((m) => m.assumptions ?? []).filter(Boolean);
+  const uniqueAssumptions = [...new Set(allAssumptions)];
+  const latestMR = [...msgs].reverse().find((m) => m.market_research)?.market_research ?? null;
 
   return (
     <View>
@@ -204,10 +214,10 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
                   </React.Fragment>
                 ))}
 
-                {session.extracted_decisions?.length > 0 ? (
+                {uniqueDecisions.length > 0 ? (
                   <View style={styles.section}>
                     <Text style={styles.sectionLabel}>{t("decisions")}</Text>
-                    {session.extracted_decisions.map((d, i) => (
+                    {uniqueDecisions.map((d, i) => (
                       <View key={i} style={styles.listRow}>
                         <View style={styles.dot} />
                         <Text style={styles.sectionBody}>{d}</Text>
@@ -216,10 +226,10 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
                   </View>
                 ) : null}
 
-                {session.assumptions?.length > 0 ? (
+                {uniqueAssumptions.length > 0 ? (
                   <View style={styles.section}>
                     <Text style={styles.sectionLabel}>{t("assumptions_label")}</Text>
-                    {session.assumptions.map((a, i) => (
+                    {uniqueAssumptions.map((a, i) => (
                       <View key={i} style={styles.listRow}>
                         <View style={[styles.dot, { backgroundColor: Colors.TEXT_SECONDARY }]} />
                         <Text style={styles.sectionBody}>{a}</Text>
@@ -235,8 +245,8 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
                   </View>
                 ) : null}
 
-                {session.market_research ? (
-                  <MarketResearchSection mr={session.market_research} t={t} />
+                {latestMR ? (
+                  <MarketResearchSection mr={latestMR} t={t} />
                 ) : null}
               </>
             )}
