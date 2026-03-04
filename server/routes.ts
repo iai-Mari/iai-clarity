@@ -594,8 +594,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       messages.push({ role: "user", content: message });
 
       const chatClient = profile.tier === "own_key" ? aiClient : openai;
+      const chatModel = (profile.tier === "subscribed" || profile.tier === "own_key") ? "gpt-4o" : "gpt-4o-mini";
       const completion = await chatClient.chat.completions.create({
-        model: "gpt-4o-mini",
+        model: chatModel,
         messages,
         response_format: { type: "json_object" },
         max_completion_tokens: 4096,
@@ -842,8 +843,9 @@ Summarize and analyze this content. Store it in your structured response as you 
       messages.push({ role: "user", content: uploadPrompt });
 
       const chatClient = profile.tier === "own_key" ? aiClient : openai;
+      const uploadModel = (profile.tier === "subscribed" || profile.tier === "own_key") ? "gpt-4o" : "gpt-4o-mini";
       const completion = await chatClient.chat.completions.create({
-        model: "gpt-4o-mini",
+        model: uploadModel,
         messages,
         response_format: { type: "json_object" },
         max_completion_tokens: 4096,
@@ -1096,7 +1098,7 @@ Rules:
       }
 
       const completion = await aiClient.chat.completions.create({
-        model: "gpt-4o-mini",
+        model: "gpt-4o",
         messages: [
           { role: "system", content: briefPrompt },
           { role: "user", content: "Generate my daily brief." },
@@ -1535,7 +1537,7 @@ Return valid JSON ONLY in this exact structure:
 }`;
 
       const completion = await aiClient.chat.completions.create({
-        model: "gpt-4o-mini",
+        model: "gpt-4o",
         messages: [
           { role: "system", content: bpSystemPrompt },
           { role: "user", content: `Generate a comprehensive business plan for "${topic}".` },
