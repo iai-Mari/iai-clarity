@@ -73,8 +73,13 @@ function topicSimilarity(a: string, b: string): number {
   return intersection.size / union.size;
 }
 
+function titleCase(str: string): string {
+  return str.replace(/\b\w+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+}
+
 async function resolveExistingTopic(userId: string, aiTopic: string): Promise<string> {
   if (!aiTopic) return aiTopic;
+  const formattedTopic = titleCase(aiTopic);
   try {
     const { data: rows } = await supabaseAdmin
       .from("sessions")
@@ -84,7 +89,7 @@ async function resolveExistingTopic(userId: string, aiTopic: string): Promise<st
       .order("created_at", { ascending: false })
       .limit(200);
 
-    if (!rows || rows.length === 0) return aiTopic;
+    if (!rows || rows.length === 0) return formattedTopic;
 
     const seen = new Map<string, { original: string; count: number }>();
     for (const r of rows) {
@@ -111,10 +116,10 @@ async function resolveExistingTopic(userId: string, aiTopic: string): Promise<st
       return bestMatch;
     }
 
-    return aiTopic;
+    return formattedTopic;
   } catch (err) {
     console.warn("Topic resolution failed, using AI topic:", err);
-    return aiTopic;
+    return formattedTopic;
   }
 }
 
