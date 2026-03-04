@@ -1522,7 +1522,8 @@ ${opportunitiesHtml ? `<div class="chapter"><h2><span class="accent"></span>Oppo
       }
 
       const sessionContext = (topicSessions ?? []).map((s: any) => {
-        const parts = [`Topic: ${s.topic}`, `User: ${s.user_message?.substring(0, 300)}`];
+        const parts = [`Topic: ${s.topic}`, `User: ${s.user_message?.substring(0, 800)}`];
+        if (s.ai_response) parts.push(`AI response: ${s.ai_response?.substring(0, 400)}`);
         if (s.summary) parts.push(`Summary: ${s.summary}`);
         if (s.extracted_decisions?.length) parts.push(`Decisions: ${JSON.stringify(s.extracted_decisions)}`);
         if (s.assumptions?.length) parts.push(`Assumptions: ${JSON.stringify(s.assumptions)}`);
