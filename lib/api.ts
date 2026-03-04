@@ -410,11 +410,15 @@ export async function generateBusinessPlan(
   const baseUrl = getApiUrl();
   const url = new URL("/api/business-plan/generate", baseUrl);
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 180000);
   const res = await fetch(url.toString(), {
     method: "POST",
     headers,
     body: JSON.stringify({ topic, intake, language }),
+    signal: controller.signal,
   });
+  clearTimeout(timeoutId);
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: "Unknown error" }));

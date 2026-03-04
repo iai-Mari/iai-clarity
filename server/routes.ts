@@ -74,7 +74,7 @@ function topicSimilarity(a: string, b: string): number {
 }
 
 function titleCase(str: string): string {
-  return str.replace(/\b\w+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+  return str.replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 }
 
 async function resolveExistingTopic(userId: string, aiTopic: string): Promise<string> {
