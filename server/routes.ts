@@ -1446,13 +1446,17 @@ CRITICAL RULES FOR ACCURACY:
 - Do NOT use markdown formatting (no **, no ##, no *, no bullet points with -). Use plain text only.
 - Do NOT use em dashes. Use regular hyphens (-) only.
 
-CRITICAL BUDGET RULES:
-- The user's stated BUDGET RANGE is the absolute ceiling for all cost recommendations. If the user says $200, NEVER suggest spending thousands on developers, agencies, or services.
-- ALL financial projections, startup costs, and recommendations MUST fit within the stated budget. If the budget is low, focus entirely on free/low-cost tools, no-code platforms, DIY approaches, and bootstrap strategies.
-- For low budgets (under $1,000): Recommend free tools (Canva, Replit, Wix, Carrd, social media, ChatGPT, free tiers of SaaS), sweat equity, and organic growth. Do NOT suggest hiring freelancers or paid services that exceed the budget.
-- For medium budgets ($1,000-$10,000): Suggest a mix of affordable tools and selective paid services, but always stay within the budget range.
-- For higher budgets ($10,000+): Professional services and paid tools are appropriate.
-- When calculating startup costs, monthly costs, and all financial projections, use the budget as the constraint. The total startup costs MUST NOT exceed the stated budget.
+CRITICAL BUDGET RULES (HIGHEST PRIORITY - OVERRIDE ALL OTHER CONSIDERATIONS):
+- The user's stated BUDGET RANGE "${intake?.budget || "Not specified"}" is the ABSOLUTE MAXIMUM for ALL costs combined. This is non-negotiable.
+- BEFORE writing any financial section, extract the numeric budget value. If it says "R$200", the ceiling is 200 BRL (approximately $40 USD). If it says "$500", the ceiling is $500.
+- The "startup_costs" field MUST show a total that is LESS THAN OR EQUAL to the stated budget. If budget is R$200, startup costs CANNOT exceed R$200.
+- Every individual cost item must be realistic within the budget. If budget is R$200, do NOT suggest any single item over R$50-80.
+- For budgets under $500 / R$1,000: ONLY recommend 100% free tools and platforms. Examples: Canva Free, Instagram/TikTok (free), WhatsApp Business (free), Google Workspace free tier, Notion free, Replit free, Carrd ($19/yr max), free website builders. Do NOT suggest paid advertising, hired help, professional photography, or any paid service.
+- For budgets under $1,000 / R$5,000: Same as above but allow one or two small paid tools (max $20/month each).
+- Monthly costs MUST also respect the budget - if someone has R$200 total, monthly costs should be near R$0 (all free tools).
+- Revenue forecasts should be conservative and realistic for the budget level.
+- The break-even analysis must account for the actual tiny investment.
+- Use the SAME CURRENCY as the user's budget. If they say "R$200", all figures must be in BRL (R$). If they say "$500", use USD.
 - Always provide a "bootstrap path" that shows how to start with minimal money, even if the user has a higher budget.${langInstruction}
 
 Return valid JSON ONLY in this exact structure:

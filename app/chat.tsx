@@ -498,7 +498,8 @@ export default function ChatScreen() {
         const key = await SecureStore.getItemAsync("openai_api_key");
         if (key) userApiKey = key;
       }
-      const res: ChatResponse = await sendMessage(text, userApiKey, convHistory, language);
+      const lastAiTopic = currentMessages.find((m) => m.role === "ai" && m.topic)?.topic;
+      const res: ChatResponse = await sendMessage(text, userApiKey, convHistory, language, lastAiTopic || undefined);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       const aiMsg: Message = {
         id: Date.now().toString() + "_ai",

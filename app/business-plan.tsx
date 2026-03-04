@@ -60,7 +60,7 @@ function buildPdfHtml(plan: any, topic: string, t: (k: string) => string): strin
   const nFin = plan.financial_projections ? sec(t("bplan_financial_projections")) : "";
   const nTime = milestonesHtml ? sec(t("bplan_timeline_milestones")) : "";
   const nRisk = risksHtml ? sec(t("bplan_risk_assessment")) : "";
-  const nNext = plan.next_steps?.length ? sec("Next Steps") : "";
+  const nNext = plan.next_steps?.length ? sec(t("bp_next_steps")) : "";
 
   const tocHtml = tocItems.map(i => `<div class="toc-item"><span class="toc-num">${i.num}.</span><span class="toc-label">${i.label}</span></div>`).join("");
 
@@ -181,9 +181,9 @@ ${plan.problem_solution ? `
 <div class="chapter">
 <h2><span class="sec-num">${nProb}.</span><span class="accent"></span>${t("bplan_problem_solution")}</h2>
 <div class="section">
-  <div class="sub-block accent"><div class="sub-label">Problem</div><p>${esc(plan.problem_solution.problem)}</p></div>
-  <div class="sub-block accent"><div class="sub-label">Solution</div><p>${esc(plan.problem_solution.solution)}</p></div>
-  <div class="sub-block accent"><div class="sub-label">Value Proposition</div><p>${esc(plan.problem_solution.value_proposition)}</p></div>
+  <div class="sub-block accent"><div class="sub-label">${t("bp_problem")}</div><p>${esc(plan.problem_solution.problem)}</p></div>
+  <div class="sub-block accent"><div class="sub-label">${t("bp_solution")}</div><p>${esc(plan.problem_solution.solution)}</p></div>
+  <div class="sub-block accent"><div class="sub-label">${t("bp_value_prop")}</div><p>${esc(plan.problem_solution.value_proposition)}</p></div>
 </div>
 </div>` : ""}
 
@@ -191,27 +191,27 @@ ${plan.market_analysis ? `
 <div class="chapter">
 <h2><span class="sec-num">${nMarket}.</span><span class="accent"></span>${t("bplan_market_analysis")}</h2>
 <div class="section">
-  <div class="sub-block"><div class="sub-label">Market Size</div><p>${esc(plan.market_analysis.market_size)}</p></div>
-  ${plan.market_analysis.target_segments?.length ? `<div class="sub-block"><div class="sub-label">Target Segments</div><ul>${listItems(plan.market_analysis.target_segments)}</ul></div>` : ""}
-  ${plan.market_analysis.trends?.length ? `<div class="sub-block"><div class="sub-label">Trends</div><ul>${listItems(plan.market_analysis.trends)}</ul></div>` : ""}
-  ${plan.market_analysis.regional_factors ? `<div class="sub-block"><div class="sub-label">Regional Factors</div><p>${esc(plan.market_analysis.regional_factors)}</p></div>` : ""}
+  <div class="sub-block"><div class="sub-label">${t("bp_market_size")}</div><p>${esc(plan.market_analysis.market_size)}</p></div>
+  ${plan.market_analysis.target_segments?.length ? `<div class="sub-block"><div class="sub-label">${t("bp_target_segments")}</div><ul>${listItems(plan.market_analysis.target_segments)}</ul></div>` : ""}
+  ${plan.market_analysis.trends?.length ? `<div class="sub-block"><div class="sub-label">${t("bp_trends")}</div><ul>${listItems(plan.market_analysis.trends)}</ul></div>` : ""}
+  ${plan.market_analysis.regional_factors ? `<div class="sub-block"><div class="sub-label">${t("bp_regional_factors")}</div><p>${esc(plan.market_analysis.regional_factors)}</p></div>` : ""}
 </div>
 </div>` : ""}
 
 ${competitorsHtml ? `
 <div class="chapter">
 <h2><span class="sec-num">${nComp}.</span><span class="accent"></span>${t("bplan_competitive_landscape")}</h2>
-<div class="section"><table><thead><tr><th>Name</th><th>Description</th><th>Strengths</th><th>Weaknesses</th><th>Your Advantage</th></tr></thead><tbody>${competitorsHtml}</tbody></table></div>
+<div class="section"><table><thead><tr><th>${t("bp_name")}</th><th>${t("bp_description")}</th><th>${t("bp_strengths")}</th><th>${t("bp_weaknesses")}</th><th>${t("bp_your_advantage")}</th></tr></thead><tbody>${competitorsHtml}</tbody></table></div>
 </div>` : ""}
 
 ${plan.business_model ? `
 <div class="chapter">
 <h2><span class="sec-num">${nBiz}.</span><span class="accent"></span>${t("bplan_business_model_pricing")}</h2>
 <div class="section">
-  ${plan.business_model.revenue_streams?.length ? `<div class="sub-block"><div class="sub-label">Revenue Streams</div><ul>${listItems(plan.business_model.revenue_streams)}</ul></div>` : ""}
-  ${plan.business_model.pricing_strategy ? `<div class="sub-block"><div class="sub-label">Pricing Strategy</div><p>${esc(plan.business_model.pricing_strategy)}</p></div>` : ""}
-  ${plan.business_model.cost_structure ? `<div class="sub-block"><div class="sub-label">Cost Structure</div><p>${esc(plan.business_model.cost_structure)}</p></div>` : ""}
-  ${plan.business_model.unit_economics ? `<div class="sub-block"><div class="sub-label">Unit Economics</div><p>${esc(plan.business_model.unit_economics)}</p></div>` : ""}
+  ${plan.business_model.revenue_streams?.length ? `<div class="sub-block"><div class="sub-label">${t("bp_revenue_streams")}</div><ul>${listItems(plan.business_model.revenue_streams)}</ul></div>` : ""}
+  ${plan.business_model.pricing_strategy ? `<div class="sub-block"><div class="sub-label">${t("bp_pricing_strategy")}</div><p>${esc(plan.business_model.pricing_strategy)}</p></div>` : ""}
+  ${plan.business_model.cost_structure ? `<div class="sub-block"><div class="sub-label">${t("bp_cost_structure")}</div><p>${esc(plan.business_model.cost_structure)}</p></div>` : ""}
+  ${plan.business_model.unit_economics ? `<div class="sub-block"><div class="sub-label">${t("bp_unit_economics")}</div><p>${esc(plan.business_model.unit_economics)}</p></div>` : ""}
 </div>
 </div>` : ""}
 
@@ -219,10 +219,10 @@ ${plan.go_to_market ? `
 <div class="chapter">
 <h2><span class="sec-num">${nGtm}.</span><span class="accent"></span>${t("bplan_go_to_market")}</h2>
 <div class="section">
-  ${plan.go_to_market.launch_strategy ? `<div class="sub-block"><div class="sub-label">Launch Strategy</div><p>${esc(plan.go_to_market.launch_strategy)}</p></div>` : ""}
-  ${plan.go_to_market.channels?.length ? `<div class="sub-block"><div class="sub-label">Channels</div><ul>${listItems(plan.go_to_market.channels)}</ul></div>` : ""}
-  ${plan.go_to_market.partnerships ? `<div class="sub-block"><div class="sub-label">Partnerships</div><p>${esc(plan.go_to_market.partnerships)}</p></div>` : ""}
-  ${plan.go_to_market.first_100_customers ? `<div class="sub-block"><div class="sub-label">First 100 Customers</div><p>${esc(plan.go_to_market.first_100_customers)}</p></div>` : ""}
+  ${plan.go_to_market.launch_strategy ? `<div class="sub-block"><div class="sub-label">${t("bp_launch_strategy")}</div><p>${esc(plan.go_to_market.launch_strategy)}</p></div>` : ""}
+  ${plan.go_to_market.channels?.length ? `<div class="sub-block"><div class="sub-label">${t("bp_channels")}</div><ul>${listItems(plan.go_to_market.channels)}</ul></div>` : ""}
+  ${plan.go_to_market.partnerships ? `<div class="sub-block"><div class="sub-label">${t("bp_partnerships")}</div><p>${esc(plan.go_to_market.partnerships)}</p></div>` : ""}
+  ${plan.go_to_market.first_100_customers ? `<div class="sub-block"><div class="sub-label">${t("bp_first_100")}</div><p>${esc(plan.go_to_market.first_100_customers)}</p></div>` : ""}
 </div>
 </div>` : ""}
 
@@ -230,10 +230,10 @@ ${plan.growth_strategy ? `
 <div class="chapter">
 <h2><span class="sec-num">${nGrowth}.</span><span class="accent"></span>${t("bplan_growth_strategy")}</h2>
 <div class="section">
-  ${plan.growth_strategy.phase_1 ? `<div class="sub-block"><div class="sub-label">Phase 1 (Months 1-3)</div><p>${esc(plan.growth_strategy.phase_1)}</p></div>` : ""}
-  ${plan.growth_strategy.phase_2 ? `<div class="sub-block"><div class="sub-label">Phase 2 (Months 4-6)</div><p>${esc(plan.growth_strategy.phase_2)}</p></div>` : ""}
-  ${plan.growth_strategy.phase_3 ? `<div class="sub-block"><div class="sub-label">Phase 3 (Months 7-12)</div><p>${esc(plan.growth_strategy.phase_3)}</p></div>` : ""}
-  ${plan.growth_strategy.key_metrics?.length ? `<div class="sub-block"><div class="sub-label">Key Metrics</div><ul>${listItems(plan.growth_strategy.key_metrics)}</ul></div>` : ""}
+  ${plan.growth_strategy.phase_1 ? `<div class="sub-block"><div class="sub-label">${t("bp_phase_1")}</div><p>${esc(plan.growth_strategy.phase_1)}</p></div>` : ""}
+  ${plan.growth_strategy.phase_2 ? `<div class="sub-block"><div class="sub-label">${t("bp_phase_2")}</div><p>${esc(plan.growth_strategy.phase_2)}</p></div>` : ""}
+  ${plan.growth_strategy.phase_3 ? `<div class="sub-block"><div class="sub-label">${t("bp_phase_3")}</div><p>${esc(plan.growth_strategy.phase_3)}</p></div>` : ""}
+  ${plan.growth_strategy.key_metrics?.length ? `<div class="sub-block"><div class="sub-label">${t("bp_key_metrics")}</div><ul>${listItems(plan.growth_strategy.key_metrics)}</ul></div>` : ""}
 </div>
 </div>` : ""}
 
@@ -241,35 +241,35 @@ ${plan.financial_projections ? `
 <div class="chapter">
 <h2><span class="sec-num">${nFin}.</span><span class="accent"></span>${t("bplan_financial_projections")}</h2>
 <div class="section">
-  ${plan.financial_projections.startup_costs ? `<div class="sub-block"><div class="sub-label">Startup Costs</div><p>${esc(plan.financial_projections.startup_costs)}</p></div>` : ""}
-  ${plan.financial_projections.monthly_costs ? `<div class="sub-block"><div class="sub-label">Monthly Costs</div><p>${esc(plan.financial_projections.monthly_costs)}</p></div>` : ""}
-  ${plan.financial_projections.revenue_forecast ? `<div class="sub-block"><div class="sub-label">Revenue Forecast</div><p>${esc(plan.financial_projections.revenue_forecast)}</p></div>` : ""}
-  ${plan.financial_projections.break_even ? `<div class="sub-block"><div class="sub-label">Break Even</div><p>${esc(plan.financial_projections.break_even)}</p></div>` : ""}
-  ${plan.financial_projections.year_1_summary ? `<div class="sub-block"><div class="sub-label">Year 1 Summary</div><p>${esc(plan.financial_projections.year_1_summary)}</p></div>` : ""}
+  ${plan.financial_projections.startup_costs ? `<div class="sub-block"><div class="sub-label">${t("bp_startup_costs")}</div><p>${esc(plan.financial_projections.startup_costs)}</p></div>` : ""}
+  ${plan.financial_projections.monthly_costs ? `<div class="sub-block"><div class="sub-label">${t("bp_monthly_costs")}</div><p>${esc(plan.financial_projections.monthly_costs)}</p></div>` : ""}
+  ${plan.financial_projections.revenue_forecast ? `<div class="sub-block"><div class="sub-label">${t("bp_revenue_forecast")}</div><p>${esc(plan.financial_projections.revenue_forecast)}</p></div>` : ""}
+  ${plan.financial_projections.break_even ? `<div class="sub-block"><div class="sub-label">${t("bp_break_even")}</div><p>${esc(plan.financial_projections.break_even)}</p></div>` : ""}
+  ${plan.financial_projections.year_1_summary ? `<div class="sub-block"><div class="sub-label">${t("bp_year_1")}</div><p>${esc(plan.financial_projections.year_1_summary)}</p></div>` : ""}
 </div>
 </div>` : ""}
 
 ${milestonesHtml ? `
 <div class="chapter">
 <h2><span class="sec-num">${nTime}.</span><span class="accent"></span>${t("bplan_timeline_milestones")}</h2>
-<div class="section"><table><thead><tr><th>Milestone</th><th>Timeframe</th><th>Description</th></tr></thead><tbody>${milestonesHtml}</tbody></table></div>
+<div class="section"><table><thead><tr><th>${t("bp_milestone")}</th><th>${t("bp_timeframe")}</th><th>${t("bp_description")}</th></tr></thead><tbody>${milestonesHtml}</tbody></table></div>
 </div>` : ""}
 
 ${risksHtml ? `
 <div class="chapter">
 <h2><span class="sec-num">${nRisk}.</span><span class="accent"></span>${t("bplan_risk_assessment")}</h2>
-<div class="section"><table><thead><tr><th>Risk</th><th>Likelihood</th><th>Mitigation</th></tr></thead><tbody>${risksHtml}</tbody></table></div>
+<div class="section"><table><thead><tr><th>${t("bp_risk")}</th><th>${t("bp_likelihood")}</th><th>${t("bp_mitigation")}</th></tr></thead><tbody>${risksHtml}</tbody></table></div>
 </div>` : ""}
 
 ${plan.next_steps?.length ? `
 <div class="chapter">
-<h2><span class="sec-num">${nNext}.</span><span class="accent"></span>Next Steps</h2>
+<h2><span class="sec-num">${nNext}.</span><span class="accent"></span>${t("bp_next_steps")}</h2>
 <div class="section"><ul class="next-steps">${listItems(plan.next_steps)}</ul></div>
 </div>` : ""}
 
 <div class="disclaimer-section">
-  <div class="disclaimer-label">Note</div>
-  <div class="disclaimer-text">This plan was generated by AI using live web research and your session data. Financial figures are estimates for planning purposes - verify key numbers before making commitments. This is not professional financial or legal advice.</div>
+  <div class="disclaimer-label">${t("bp_note")}</div>
+  <div class="disclaimer-text">${t("bp_disclaimer")}</div>
   <div class="disclaimer-text">Confidential. Generated on ${dateStr} by iAI Clarity (iAI Technologies).</div>
 </div>
 
@@ -525,30 +525,30 @@ export default function BusinessPlanScreen() {
 
           {plan.problem_solution ? (
             <PlanSection icon="target" color="#FF8A65" title={t("bplan_problem_solution")}>
-              <SubCard label="Problem" text={plan.problem_solution.problem} />
-              <SubCard label="Solution" text={plan.problem_solution.solution} />
-              <SubCard label="Value Proposition" text={plan.problem_solution.value_proposition} />
+              <SubCard label={t("bp_problem")} text={plan.problem_solution.problem} />
+              <SubCard label={t("bp_solution")} text={plan.problem_solution.solution} />
+              <SubCard label={t("bp_value_prop")} text={plan.problem_solution.value_proposition} />
             </PlanSection>
           ) : null}
 
           {plan.market_analysis ? (
             <PlanSection icon="bar-chart-2" color="#64B5F6" title={t("bplan_market_analysis")}>
-              {plan.market_analysis.market_size ? <SubCard label="Market Size" text={plan.market_analysis.market_size} /> : null}
+              {plan.market_analysis.market_size ? <SubCard label={t("bp_market_size")} text={plan.market_analysis.market_size} /> : null}
               {plan.market_analysis.target_segments?.length ? (
-                <SubCard label="Target Segments">
+                <SubCard label={t("bp_target_segments")}>
                   {plan.market_analysis.target_segments.map((s: string, i: number) => (
                     <BulletItem key={i} text={s} />
                   ))}
                 </SubCard>
               ) : null}
               {plan.market_analysis.trends?.length ? (
-                <SubCard label="Trends">
+                <SubCard label={t("bp_trends")}>
                   {plan.market_analysis.trends.map((s: string, i: number) => (
                     <BulletItem key={i} text={s} color="#64B5F6" />
                   ))}
                 </SubCard>
               ) : null}
-              {plan.market_analysis.regional_factors ? <SubCard label="Regional Factors" text={plan.market_analysis.regional_factors} /> : null}
+              {plan.market_analysis.regional_factors ? <SubCard label={t("bp_regional_factors")} text={plan.market_analysis.regional_factors} /> : null}
             </PlanSection>
           ) : null}
 
@@ -582,40 +582,40 @@ export default function BusinessPlanScreen() {
           {plan.business_model ? (
             <PlanSection icon="dollar-sign" color="#81C784" title={t("bplan_business_model_pricing")}>
               {plan.business_model.revenue_streams?.length ? (
-                <SubCard label="Revenue Streams">
+                <SubCard label={t("bp_revenue_streams")}>
                   {plan.business_model.revenue_streams.map((s: string, i: number) => (
                     <BulletItem key={i} text={s} color="#81C784" />
                   ))}
                 </SubCard>
               ) : null}
-              {plan.business_model.pricing_strategy ? <SubCard label="Pricing Strategy" text={plan.business_model.pricing_strategy} /> : null}
-              {plan.business_model.cost_structure ? <SubCard label="Cost Structure" text={plan.business_model.cost_structure} /> : null}
-              {plan.business_model.unit_economics ? <SubCard label="Unit Economics" text={plan.business_model.unit_economics} /> : null}
+              {plan.business_model.pricing_strategy ? <SubCard label={t("bp_pricing_strategy")} text={plan.business_model.pricing_strategy} /> : null}
+              {plan.business_model.cost_structure ? <SubCard label={t("bp_cost_structure")} text={plan.business_model.cost_structure} /> : null}
+              {plan.business_model.unit_economics ? <SubCard label={t("bp_unit_economics")} text={plan.business_model.unit_economics} /> : null}
             </PlanSection>
           ) : null}
 
           {plan.go_to_market ? (
             <PlanSection icon="send" color="#FFB74D" title={t("bplan_go_to_market")}>
-              {plan.go_to_market.launch_strategy ? <SubCard label="Launch Strategy" text={plan.go_to_market.launch_strategy} /> : null}
+              {plan.go_to_market.launch_strategy ? <SubCard label={t("bp_launch_strategy")} text={plan.go_to_market.launch_strategy} /> : null}
               {plan.go_to_market.channels?.length ? (
-                <SubCard label="Channels">
+                <SubCard label={t("bp_channels")}>
                   {plan.go_to_market.channels.map((s: string, i: number) => (
                     <BulletItem key={i} text={s} color="#FFB74D" />
                   ))}
                 </SubCard>
               ) : null}
-              {plan.go_to_market.partnerships ? <SubCard label="Partnerships" text={plan.go_to_market.partnerships} /> : null}
-              {plan.go_to_market.first_100_customers ? <SubCard label="First 100 Customers" text={plan.go_to_market.first_100_customers} /> : null}
+              {plan.go_to_market.partnerships ? <SubCard label={t("bp_partnerships")} text={plan.go_to_market.partnerships} /> : null}
+              {plan.go_to_market.first_100_customers ? <SubCard label={t("bp_first_100")} text={plan.go_to_market.first_100_customers} /> : null}
             </PlanSection>
           ) : null}
 
           {plan.growth_strategy ? (
             <PlanSection icon="trending-up" color="#4FC3F7" title={t("bplan_growth_strategy")}>
-              {plan.growth_strategy.phase_1 ? <SubCard label="Phase 1 (Months 1-3)" text={plan.growth_strategy.phase_1} /> : null}
-              {plan.growth_strategy.phase_2 ? <SubCard label="Phase 2 (Months 4-6)" text={plan.growth_strategy.phase_2} /> : null}
-              {plan.growth_strategy.phase_3 ? <SubCard label="Phase 3 (Months 7-12)" text={plan.growth_strategy.phase_3} /> : null}
+              {plan.growth_strategy.phase_1 ? <SubCard label={t("bp_phase_1")} text={plan.growth_strategy.phase_1} /> : null}
+              {plan.growth_strategy.phase_2 ? <SubCard label={t("bp_phase_2")} text={plan.growth_strategy.phase_2} /> : null}
+              {plan.growth_strategy.phase_3 ? <SubCard label={t("bp_phase_3")} text={plan.growth_strategy.phase_3} /> : null}
               {plan.growth_strategy.key_metrics?.length ? (
-                <SubCard label="Key Metrics">
+                <SubCard label={t("bp_key_metrics")}>
                   {plan.growth_strategy.key_metrics.map((s: string, i: number) => (
                     <BulletItem key={i} text={s} color="#4FC3F7" />
                   ))}
@@ -626,11 +626,11 @@ export default function BusinessPlanScreen() {
 
           {plan.financial_projections ? (
             <PlanSection icon="activity" color="#6BCB77" title={t("bplan_financial_projections")}>
-              {plan.financial_projections.startup_costs ? <SubCard label="Startup Costs" text={plan.financial_projections.startup_costs} /> : null}
-              {plan.financial_projections.monthly_costs ? <SubCard label="Monthly Costs" text={plan.financial_projections.monthly_costs} /> : null}
-              {plan.financial_projections.revenue_forecast ? <SubCard label="Revenue Forecast" text={plan.financial_projections.revenue_forecast} /> : null}
-              {plan.financial_projections.break_even ? <SubCard label="Break Even" text={plan.financial_projections.break_even} /> : null}
-              {plan.financial_projections.year_1_summary ? <SubCard label="Year 1 Summary" text={plan.financial_projections.year_1_summary} /> : null}
+              {plan.financial_projections.startup_costs ? <SubCard label={t("bp_startup_costs")} text={plan.financial_projections.startup_costs} /> : null}
+              {plan.financial_projections.monthly_costs ? <SubCard label={t("bp_monthly_costs")} text={plan.financial_projections.monthly_costs} /> : null}
+              {plan.financial_projections.revenue_forecast ? <SubCard label={t("bp_revenue_forecast")} text={plan.financial_projections.revenue_forecast} /> : null}
+              {plan.financial_projections.break_even ? <SubCard label={t("bp_break_even")} text={plan.financial_projections.break_even} /> : null}
+              {plan.financial_projections.year_1_summary ? <SubCard label={t("bp_year_1")} text={plan.financial_projections.year_1_summary} /> : null}
             </PlanSection>
           ) : null}
 
@@ -668,7 +668,7 @@ export default function BusinessPlanScreen() {
           ) : null}
 
           {plan.next_steps?.length ? (
-            <PlanSection icon="check-circle" color="#6BCB77" title="Next Steps">
+            <PlanSection icon="check-circle" color="#6BCB77" title={t("bp_next_steps")}>
               {plan.next_steps.map((s: string, i: number) => (
                 <View key={i} style={styles.nextStepRow}>
                   <View style={styles.nextStepNum}><Text style={styles.nextStepNumText}>{i + 1}</Text></View>

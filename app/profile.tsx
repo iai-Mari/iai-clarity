@@ -234,9 +234,12 @@ export default function ProfileScreen() {
                   onPress={async () => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     try {
-                      await RevenueCatUI.presentCustomerCenter();
+                      const url = Platform.OS === "android"
+                        ? "https://play.google.com/store/account/subscriptions"
+                        : "https://apps.apple.com/account/subscriptions";
+                      await Linking.openURL(url);
                     } catch (err) {
-                      console.warn("Customer center error:", err);
+                      console.warn("Could not open subscription management:", err);
                     }
                   }}
                 >
