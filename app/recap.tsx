@@ -22,15 +22,15 @@ import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
 
 function stripMarkdown(text: string): string {
-  return text
-    .replace(/\*\*\*(.+?)\*\*\*/g, "$1")
-    .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/\*(.+?)\*/g, "$1")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/`(.+?)`/g, "$1")
-    .replace(/^[-*]\s+/gm, "\u2022 ")
-    .replace(/^\d+\.\s+/gm, (match) => match)
-    .trim();
+  let result = text;
+  result = result.replace(/\*\*\*([^*]+)\*\*\*/g, "$1");
+  result = result.replace(/\*\*([^*]+)\*\*/g, "$1");
+  result = result.replace(/^#{1,6}\s+/gm, "");
+  result = result.replace(/```[\s\S]*?```/g, "");
+  result = result.replace(/`([^`]+)`/g, "$1");
+  result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)");
+  result = result.replace(/^[-]\s+/gm, "\u2022 ");
+  return result.trim();
 }
 
 function formatDate(dateStr: string): string {
