@@ -15,6 +15,109 @@ const openaiDirect = new OpenAI({
   baseURL: "https://api.openai.com/v1",
 });
 
+function normalizeForComparison(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const WORD_SYNONYMS: Record<string, string> = {
+  geracao: "generation", generacion: "generation", generering: "generation",
+  leads: "lead", lead: "lead",
+  aplicativo: "app", aplicacion: "app", applikation: "app",
+  negocios: "business", negocio: "business", negoci: "business", forretning: "business",
+  comida: "food", mad: "food", alimento: "food",
+  entrega: "delivery", leverance: "delivery", livraison: "delivery",
+  inteligencia: "intelligence", intelligens: "intelligence",
+  artificial: "artificial", kunstig: "artificial",
+  venda: "sales", vendas: "sales", ventas: "sales", salg: "sales",
+  mercado: "market", marked: "market", mercados: "market",
+  plataforma: "platform", platform: "platform",
+  ferramenta: "tool", herramienta: "tool", vaerktoej: "tool",
+  escrita: "writing", escritura: "writing", skrivning: "writing",
+  assistente: "assistant", asistente: "assistant", assistent: "assistant",
+  pagamento: "payment", pago: "payment", betaling: "payment",
+  saude: "health", salud: "health", sundhed: "health",
+  educacao: "education", educacion: "education", uddannelse: "education",
+  financas: "finance", finanzas: "finance", finans: "finance",
+  imobiliario: "realestate", inmobiliario: "realestate", ejendom: "realestate",
+  estacionamento: "parking", estacionamiento: "parking", parkering: "parking",
+  comercio: "commerce", handel: "commerce",
+  loja: "store", tienda: "store", butik: "store",
+  rede: "network", red: "network", netvaerk: "network",
+  social: "social", sosial: "social",
+  cripto: "crypto", krypto: "crypto",
+  robo: "bot", robot: "bot",
+};
+
+function wordSet(s: string): Set<string> {
+  const stop = new Set(["the", "a", "an", "de", "da", "do", "dos", "das", "e", "o", "os", "as", "um", "uma", "para", "com", "em", "no", "na", "nos", "nas", "por", "el", "la", "los", "las", "en", "con", "y", "del", "un", "una", "i", "og", "en", "et", "af", "til", "med", "for", "app", "mvp"]);
+  const words = normalizeForComparison(s).split(" ").filter(w => w.length > 1 && !stop.has(w));
+  return new Set(words.map(w => WORD_SYNONYMS[w] || w));
+}
+
+function topicSimilarity(a: string, b: string): number {
+  const normA = normalizeForComparison(a);
+  const normB = normalizeForComparison(b);
+  if (normA === normB) return 1.0;
+  if (normA.includes(normB) || normB.includes(normA)) return 0.9;
+
+  const setA = wordSet(a);
+  const setB = wordSet(b);
+  if (setA.size === 0 || setB.size === 0) return 0;
+  const intersection = new Set([...setA].filter(w => setB.has(w)));
+  const union = new Set([...setA, ...setB]);
+  return intersection.size / union.size;
+}
+
+async function resolveExistingTopic(userId: string, aiTopic: string): Promise<string> {
+  if (!aiTopic) return aiTopic;
+  try {
+    const { data: rows } = await supabaseAdmin
+      .from("sessions")
+      .select("topic")
+      .eq("user_id", userId)
+      .not("topic", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    if (!rows || rows.length === 0) return aiTopic;
+
+    const seen = new Map<string, { original: string; count: number }>();
+    for (const r of rows) {
+      const key = normalizeForComparison(r.topic);
+      if (!seen.has(key)) {
+        seen.set(key, { original: r.topic, count: 1 });
+      } else {
+        seen.get(key)!.count++;
+      }
+    }
+
+    let bestMatch = "";
+    let bestScore = 0;
+    for (const [, v] of seen) {
+      const score = topicSimilarity(aiTopic, v.original);
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = v.original;
+      }
+    }
+
+    if (bestScore >= 0.5 && bestMatch !== aiTopic) {
+      console.log(`Topic merged: "${aiTopic}" -> "${bestMatch}" (score: ${bestScore.toFixed(2)})`);
+      return bestMatch;
+    }
+
+    return aiTopic;
+  } catch (err) {
+    console.warn("Topic resolution failed, using AI topic:", err);
+    return aiTopic;
+  }
+}
+
 const SYSTEM_PROMPT = `You are iAI Clarity. You are not a coach. You are not a motivator.
 You are a thinking partner that sharpens, not soothes.
 Your job: identify contradictions, extract real decisions, surface hidden assumptions, and ask exactly one powerful follow-up question.
@@ -610,7 +713,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "AI returned invalid JSON" });
       }
 
-      const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts, market_research, mvp_blueprint } = parsed;
+      const { topic: rawTopic, summary, decisions, assumptions, next_question, response_text, connected_thoughts, market_research, mvp_blueprint } = parsed;
+
+      const topic = force_topic ? rawTopic : (rawTopic ? await resolveExistingTopic(userId, rawTopic) : null);
 
       const insertData: any = {
         user_id: userId,
@@ -859,7 +964,9 @@ Summarize and analyze this content. Store it in your structured response as you 
         return res.status(500).json({ error: "AI returned invalid JSON" });
       }
 
-      const { topic, summary, decisions, assumptions, next_question, response_text, connected_thoughts } = parsed;
+      const { topic: rawUploadTopic, summary, decisions, assumptions, next_question, response_text, connected_thoughts } = parsed;
+
+      const topic = rawUploadTopic ? await resolveExistingTopic(userId, rawUploadTopic) : null;
 
       const { data: inserted, error: insertError } = await supabaseAdmin
         .from("sessions")
