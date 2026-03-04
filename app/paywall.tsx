@@ -8,12 +8,13 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
+  Linking,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
+import Purchases from "react-native-purchases";
 import { useLocale } from "@/lib/locale-context";
 import { useRevenueCat, ENTITLEMENT_ID } from "@/lib/revenuecat";
 import { updateTier } from "@/lib/api";
@@ -22,22 +23,26 @@ import Colors from "@/constants/colors";
 export default function PaywallScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useLocale();
-  const { isProUser, restorePurchases, refreshCustomerInfo } = useRevenueCat();
+  const { isProUser, currentOffering, restorePurchases, refreshCustomerInfo } = useRevenueCat();
   const [restoring, setRestoring] = useState(false);
+  const [purchasing, setPurchasing] = useState(false);
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
   const bottomPad = insets.bottom + (Platform.OS === "web" ? 34 : 24);
 
   const handleSubscribe = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setPurchasing(true);
     try {
-      const result = await RevenueCatUI.presentPaywallIfNeeded({
-        requiredEntitlementIdentifier: ENTITLEMENT_ID,
-        displayCloseButton: true,
-      });
-
-      if (result === PAYWALL_RESULT.PURCHASED || result === PAYWALL_RESULT.RESTORED) {
-        await refreshCustomerInfo();
+      const pkg = currentOffering?.monthly ?? currentOffering?.availablePackages?.[0];
+      if (!pkg) {
+        Alert.alert(t("error") || "Error", t("no_products_available") || "No subscription products available. Please try again later.");
+        setPurchasing(false);
+        return;
+      }
+      const { customerInfo } = await Purchases.purchasePackage(pkg);
+      const hasEntitlement = !!customerInfo.entitlements.active[ENTITLEMENT_ID];
+      if (hasEntitlement) {
         try {
           await updateTier("subscribed");
         } catch {}
@@ -45,9 +50,18 @@ export default function PaywallScreen() {
         router.back();
       }
     } catch (err: any) {
-      console.warn("Paywall presentation failed:", err);
+      if (err.userCancelled) {
+      } else {
+        console.warn("Purchase failed:", err);
+        Alert.alert(
+          t("error") || "Error",
+          t("purchase_failed") || "Purchase could not be completed. Please try again."
+        );
+      }
+    } finally {
+      setPurchasing(false);
     }
-  }, [refreshCustomerInfo]);
+  }, [currentOffering, refreshCustomerInfo, t]);
 
   const handleRestore = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -70,6 +84,10 @@ export default function PaywallScreen() {
       setRestoring(false);
     }
   }, [restorePurchases, t]);
+
+  const priceLabel = currentOffering?.monthly?.product?.priceString
+    ?? currentOffering?.availablePackages?.[0]?.product?.priceString
+    ?? "";
 
   if (isProUser) {
     return (
@@ -120,13 +138,21 @@ export default function PaywallScreen() {
           <Pressable
             style={({ pressed }) => [styles.card, styles.cardHighlight, { opacity: pressed ? 0.9 : 1 }]}
             onPress={handleSubscribe}
+            disabled={purchasing}
           >
-            <Feather name="zap" size={22} color={Colors.ACCENT} />
-            <Text style={styles.cardTitle}>{t("subscribe_title")}</Text>
-            <Text style={styles.cardDesc}>{t("subscribe_description")}</Text>
-            <View style={styles.cardBtn}>
-              <Text style={styles.cardBtnText}>{t("subscribe_button")}</Text>
-            </View>
+            {purchasing ? (
+              <ActivityIndicator color={Colors.ACCENT} style={{ marginVertical: 20 }} />
+            ) : (
+              <>
+                <Feather name="zap" size={22} color={Colors.ACCENT} />
+                <Text style={styles.cardTitle}>{t("subscribe_title")}</Text>
+                {priceLabel ? <Text style={styles.cardPrice}>{priceLabel}/{t("month") || "month"}</Text> : null}
+                <Text style={styles.cardDesc}>{t("subscribe_description")}</Text>
+                <View style={styles.cardBtn}>
+                  <Text style={styles.cardBtnText}>{t("subscribe_button")}</Text>
+                </View>
+              </>
+            )}
           </Pressable>
 
           <Pressable
