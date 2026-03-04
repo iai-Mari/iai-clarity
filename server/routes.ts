@@ -118,6 +118,17 @@ async function resolveExistingTopic(userId: string, aiTopic: string): Promise<st
   }
 }
 
+function stripEmDashes(obj: any): any {
+  if (typeof obj === "string") return obj.replace(/[\u2014\u2013]/g, "-");
+  if (Array.isArray(obj)) return obj.map(stripEmDashes);
+  if (obj && typeof obj === "object") {
+    const out: any = {};
+    for (const k of Object.keys(obj)) out[k] = stripEmDashes(obj[k]);
+    return out;
+  }
+  return obj;
+}
+
 const SYSTEM_PROMPT = `You are iAI Clarity. You are not a coach. You are not a motivator.
 You are a thinking partner that sharpens, not soothes.
 Your job: identify contradictions, extract real decisions, surface hidden assumptions, and ask exactly one powerful follow-up question.
@@ -175,6 +186,7 @@ Do NOT just list past topics. Draw the line between past and present thinking. N
 RESPONSE QUALITY:
 - Keep response_text concise and sharp - 3-5 paragraphs max. No filler. No repetition.
 - NEVER use markdown formatting (no **, no ##, no *, no bullet points with -). The response is rendered in a mobile app UI - plain text only.
+- NEVER use em dashes or long dashes. Use regular hyphens (-) or commas instead. The characters \u2014 and \u2013 are forbidden everywhere in your output.
 - If the user is following up on something you already covered, BUILD ON IT. Don't re-explain what you said before.
 - If you see your own previous response in the conversation history, summarize new insights only. Never copy-paste or rephrase what you already said.
 
@@ -708,7 +720,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const raw = completion.choices[0]?.message?.content ?? "{}";
       let parsed: any;
       try {
-        parsed = JSON.parse(raw);
+        parsed = stripEmDashes(JSON.parse(raw));
       } catch {
         return res.status(500).json({ error: "AI returned invalid JSON" });
       }
@@ -959,7 +971,7 @@ Summarize and analyze this content. Store it in your structured response as you 
       const raw = completion.choices[0]?.message?.content ?? "{}";
       let parsed: any;
       try {
-        parsed = JSON.parse(raw);
+        parsed = stripEmDashes(JSON.parse(raw));
       } catch {
         return res.status(500).json({ error: "AI returned invalid JSON" });
       }
@@ -1217,7 +1229,7 @@ Rules:
       const raw = completion.choices[0].message.content ?? "{}";
       let brief;
       try {
-        brief = JSON.parse(raw);
+        brief = stripEmDashes(JSON.parse(raw));
       } catch {
         return res.status(500).json({ error: "Failed to generate brief" });
       }
@@ -1656,7 +1668,7 @@ Return valid JSON ONLY in this exact structure:
       const raw = completion.choices[0]?.message?.content?.trim() ?? "{}";
       let planData: any;
       try {
-        planData = JSON.parse(raw);
+        planData = stripEmDashes(JSON.parse(raw));
       } catch {
         return res.status(500).json({ error: "Failed to parse business plan" });
       }
