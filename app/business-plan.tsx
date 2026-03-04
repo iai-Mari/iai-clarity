@@ -27,7 +27,8 @@ import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
 
 function buildPdfHtml(plan: any, topic: string, t: (k: string) => string): string {
-  const esc = (s: any): string => { const v = typeof s === "string" ? s : s == null ? "" : typeof s === "object" ? JSON.stringify(s) : String(s); return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>"); };
+  const flattenValue = (s: any): string => { if (typeof s === "string") return s; if (s == null) return ""; if (Array.isArray(s)) return s.map(flattenValue).join("\n"); if (typeof s === "object") return Object.entries(s).map(([k, v]) => `${k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}: ${flattenValue(v)}`).join("\n"); return String(s); };
+  const esc = (s: any): string => { const v = flattenValue(s); return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>"); };
 
   const competitorsHtml = (plan.competitive_landscape ?? []).map((c: any) =>
     `<tr><td class="td-name">${esc(c.name)}</td><td>${esc(c.description)}</td><td>${esc(c.strengths)}</td><td>${esc(c.weaknesses)}</td><td class="td-adv">${esc(c.your_advantage)}</td></tr>`
@@ -737,11 +738,24 @@ function PlanSection({ icon, color, title, children }: { icon: string; color: st
   );
 }
 
-function SubCard({ label, text, children }: { label: string; text?: string; children?: React.ReactNode }) {
+function formatValue(val: any): string {
+  if (typeof val === "string") return val;
+  if (val === null || val === undefined) return "";
+  if (Array.isArray(val)) return val.map(formatValue).join("\n");
+  if (typeof val === "object") {
+    return Object.entries(val)
+      .map(([k, v]) => `${k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}: ${formatValue(v)}`)
+      .join("\n");
+  }
+  return String(val);
+}
+
+function SubCard({ label, text, children }: { label: string; text?: any; children?: React.ReactNode }) {
+  const display = text != null ? formatValue(text) : "";
   return (
     <View style={styles.subCard}>
       <Text style={styles.subCardLabel}>{label}</Text>
-      {text ? <Text style={styles.planText}>{text}</Text> : null}
+      {display ? <Text style={styles.planText}>{display}</Text> : null}
       {children}
     </View>
   );
