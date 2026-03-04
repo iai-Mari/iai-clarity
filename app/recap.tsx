@@ -21,6 +21,18 @@ import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
 
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*\*(.+?)\*\*\*/g, "$1")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/\*(.+?)\*/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/`(.+?)`/g, "$1")
+    .replace(/^[-*]\s+/gm, "\u2022 ")
+    .replace(/^\d+\.\s+/gm, (match) => match)
+    .trim();
+}
+
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -149,7 +161,7 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
             {session.ai_response ? (
               <View style={styles.section}>
                 <Text style={styles.sectionLabel}>{t("ai_response_label")}</Text>
-                <Text style={styles.sectionBody}>{session.ai_response}</Text>
+                <Text style={styles.sectionBody}>{stripMarkdown(session.ai_response)}</Text>
               </View>
             ) : null}
 
