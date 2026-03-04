@@ -1,0 +1,172 @@
+> expo-app@1.0.0 postinstall
+> patch-package
+
+patch-package 8.0.1
+Applying patches...
+expo-asset@12.0.12 ✔
+
+added 1372 packages, and audited 1373 packages in 1m
+
+235 packages are looking for funding
+  run `npm fund` for details
+
+12 vulnerabilities (2 low, 5 moderate, 5 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+★ eas-cli@18.1.0 is now available.
+To upgrade, run:
+npm install -g eas-cli
+Proceeding with outdated version.
+
+Found eas-cli in your project dependencies.
+It's recommended to use the "cli.version" field in eas.json to enforce the eas-cli version for your project.
+Learn more: https://github.com/expo/eas-cli#enforcing-eas-cli-version-for-your-project
+
+
+⚠️ Detected that your app uses Expo Go for development, this is not recommended when building production apps.
+Learn more: https://expo.fyi/why-not-build-expo-go-for-production
+To suppress this warning, set EAS_BUILD_NO_EXPO_GO_WARNING=true.
+
+EAS project not configured.
+✔ Existing EAS project found for @mariiai/iai-clarity (id = c91eaa84-7c60-436f-913d-2f75ddd40759). Configure this project? … yes
+✔ Linked local project to EAS project c91eaa84-7c60-436f-913d-2f75ddd40759
+Resolved "production" environment for the build. Learn more: https://docs.expo.dev/eas/environment-variables/#setting-the-environment-for-your-builds
+No environment variables with visibility "Plain text" and "Sensitive" found for the "production" environment on EAS.
+Environment variables loaded from the "production" build profile "env" configuration: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY, EXPO_PUBLIC_DOMAIN.
+
+✔ iOS app only uses standard/exempt encryption? Learn more: https://developer.apple.com/documentation/Security/complying-with-encryption-export-regulations … yes
+
+
+✔ Using remote iOS credentials (Expo server)
+
+If you provide your Apple account credentials we will be able to generate all necessary build credentials and fully validate them.
+This is optional, but without Apple account access you will need to provide all the missing values manually and we can only run minimal validation on them.
+✔ Do you want to log in to your Apple account? … yes
+
+› Log in to your Apple Developer account to continue
+✔ Apple ID: … marianna_figueiredo@hotmail.com
+› Restoring session /Users/marifb/.app-store/auth/marianna_figueiredo@hotmail.com/cookie
+› Team Marianna Figueiredo Bertelsen (V7K9P3K2C3)
+› Provider Marianna Figueiredo Bertelsen (127825848)
+✔ Logged in Local session
+✔ Bundle identifier registered com.getiai.jay
+✔ Synced capabilities: No updates
+✔ Synced capability identifiers: No updates
+✔ Fetched Apple distribution certificates
+✔ Fetched Apple provisioning profiles
+
+Project Credentials Configuration
+
+Project                   @mariiai/iai-clarity
+Bundle Identifier         com.getiai.jay
+                          
+App Store Configuration   
+                          
+Distribution Certificate  
+Serial Number             62210B4E617E7D2C9EC7AF3904BD9DD3
+Expiration Date           Mon, 18 May 2026 20:24:30 GMT+0200
+Apple Team                V7K9P3K2C3 (Marianna Figueiredo Bertelsen (Individual))
+Updated                   9 months ago
+                          
+Provisioning Profile      
+Developer Portal ID       WG9YDF5FKQ
+Status                    active
+Expiration                Mon, 18 May 2026 20:24:30 GMT+0200
+Apple Team                V7K9P3K2C3 (Marianna Figueiredo Bertelsen (Individual))
+Updated                   4 days ago
+                          
+All credentials are ready to build @mariiai/iai-clarity (com.getiai.jay)
+
+Bumping expo.ios.buildNumber from 1 to 2
+
+Compressing project files and uploading to EAS Build. Learn more: https://expo.fyi/eas-build-archive
+✔ Compressed project files 11s (90.2 MB)
+✔ Uploaded to EAS 18s
+⌛️ Computing the project fingerprint is taking longer than expected...
+⏩ To skip this step, set the environment variable: EAS_SKIP_AUTO_FINGERPRINT=1
+✔ Computed project fingerprint
+
+See logs: https://expo.dev/accounts/mariiai/projects/iai-clarity/builds/cc838a67-7891-4f21-b129-e46cf500440a
+
+Looking up credentials configuration for com.getiai.jay...
+✔ App Store Connect API Key already set up.
+Using Api Key ID: 7C2QAW3J64 ([Expo] EAS Submit cPeirk2Rdx)
+
+ASC App ID:                 6759829479
+Project ID:                 c91eaa84-7c60-436f-913d-2f75ddd40759
+App Store Connect API Key:  
+    Key Name  :  [Expo] EAS Submit cPeirk2Rdx
+    Key ID    :  7C2QAW3J64
+    Key Source:  EAS servers
+Build:                      
+    Build ID    :  cc838a67-7891-4f21-b129-e46cf500440a
+    Build Date  :  3/4/2026, 7:47:45 PM
+    App Version :  1.0.0
+    Build number:  2
+
+✔ Scheduled iOS submission
+
+Submission details: https://expo.dev/accounts/mariiai/projects/iai-clarity/submissions/23996dc5-c94a-42db-8b6d-f5f04f84a226
+
+Waiting for build to complete. You can press Ctrl+C to exit.
+  Build queued...
+
+Waiting in priority queue
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 
+
+✔ Build finished
+🍏 iOS app:
+https://expo.dev/artifacts/eas/rfKgduPRmZwBJwdLstiwRy.ipa
+
+Waiting for submission to complete. You can press Ctrl+C to exit.
+✖ Something went wrong when submitting your app to Apple App Store Connect.
+
+You've already submitted this build of the app.
+Builds are identified by CFBundleVersion from Info.plist (expo.ios.buildNumber in app.json).
+If you're submitting an Expo project built with EAS Build, increment the build number (expo.ios.buildNumber) in app.json and build the project again.
+Learn more: https://expo.fyi/bumping-ios-build-number
+Maris-MBP:iAI-Clarity marifb$ sed -i '' 's/"buildNumber": "2"/"buildNumber": "60"/' ~/Downloads/iAI-Clarity-build/iAI-Clarity/app.json && npx eas submit --platform ios --latest
+★ eas-cli@18.1.0 is now available.
+To upgrade, run:
+npm install -g eas-cli
+Proceeding with outdated version.
+
+Found eas-cli in your project dependencies.
+It's recommended to use the "cli.version" field in eas.json to enforce the eas-cli version for your project.
+Learn more: https://github.com/expo/eas-cli#enforcing-eas-cli-version-for-your-project
+
+
+Looking up credentials configuration for com.getiai.jay...
+✔ App Store Connect API Key already set up.
+Using Api Key ID: 7C2QAW3J64 ([Expo] EAS Submit cPeirk2Rdx)
+
+ASC App ID:                 6759829479
+Project ID:                 c91eaa84-7c60-436f-913d-2f75ddd40759
+App Store Connect API Key:  
+    Key Name  :  [Expo] EAS Submit cPeirk2Rdx
+    Key ID    :  7C2QAW3J64
+    Key Source:  EAS servers
+Build:                      
+    Build ID    :  cc838a67-7891-4f21-b129-e46cf500440a
+    Build Date  :  3/4/2026, 7:47:45 PM
+    App Version :  1.0.0
+    Build number:  2
+
+✔ Scheduled iOS submission
+
+Submission details: https://expo.dev/accounts/mariiai/projects/iai-clarity/submissions/a0bb5082-d94d-442a-ae43-d19b38aa05cb
+
+Waiting for submission to complete. You can press Ctrl+C to exit.
+✖ Something went wrong when submitting your app to Apple App Store Connect.
+
+You've already submitted this build of the app.
+Builds are identified by CFBundleVersion from Info.plist (expo.ios.buildNumber in app.json).
+If you're submitting an Expo project built with EAS Build, increment the build number (expo.ios.buildNumber) in app.json and build the project again.
+Learn more: https://expo.fyi/bumping-ios-build-number
+Maris-MBP:iAI-Clarity marifb$ 
