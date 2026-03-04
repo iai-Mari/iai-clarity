@@ -377,15 +377,15 @@ export default function BusinessPlanScreen() {
         await Print.printAsync({ html });
       } else {
         const { uri } = await Print.printToFileAsync({ html, margins: { top: 40, bottom: 40, left: 30, right: 30 } });
+        const safeName = (resolvedTopic || "Business_Plan").replace(/[^a-zA-Z0-9]/g, "_").substring(0, 40);
+        const fileName = `iAI_Clarity_${safeName}_${new Date().toISOString().slice(0, 10)}.pdf`;
+        const namedUri = (FileSystem.cacheDirectory ?? "") + fileName;
+        await FileSystem.moveAsync({ from: uri, to: namedUri });
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
-          await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: `iAI Clarity - ${resolvedTopic}`, UTI: "com.adobe.pdf" });
+          await Sharing.shareAsync(namedUri, { mimeType: "application/pdf", dialogTitle: `iAI Clarity - ${resolvedTopic}`, UTI: "com.adobe.pdf" });
         } else {
-          const safeName = (resolvedTopic || "Business_Plan").replace(/[^a-zA-Z0-9]/g, "_").substring(0, 40);
-          const fileName = `iAI_Clarity_${safeName}_${new Date().toISOString().slice(0, 10)}.pdf`;
-          const destUri = (FileSystem.documentDirectory ?? "") + fileName;
-          await FileSystem.copyAsync({ from: uri, to: destUri });
-          Alert.alert("Saved", `PDF saved to ${destUri}`);
+          Alert.alert("Saved", `PDF saved as ${fileName}`);
         }
       }
     } catch (err: any) {

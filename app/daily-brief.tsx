@@ -413,15 +413,15 @@ ${opportunitiesHtml ? `<div class="chapter"><h2><span class="accent"></span>Oppo
         await Print.printAsync({ html });
       } else {
         const { uri } = await Print.printToFileAsync({ html, margins: { top: 40, bottom: 40, left: 30, right: 30 } });
+        const safeDate = (dateStr || "Brief").replace(/[^a-zA-Z0-9]/g, "_").substring(0, 30);
+        const fileName = `iAI_Clarity_Brief_${safeDate}.pdf`;
+        const namedUri = (FileSystem.cacheDirectory ?? "") + fileName;
+        await FileSystem.moveAsync({ from: uri, to: namedUri });
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
-          await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: "iAI Clarity Brief", UTI: "com.adobe.pdf" });
+          await Sharing.shareAsync(namedUri, { mimeType: "application/pdf", dialogTitle: "iAI Clarity Brief", UTI: "com.adobe.pdf" });
         } else {
-          const safeDate = (dateStr || "Brief").replace(/[^a-zA-Z0-9]/g, "_").substring(0, 30);
-          const fileName = `iAI_Clarity_Brief_${safeDate}.pdf`;
-          const destUri = (FileSystem.documentDirectory ?? "") + fileName;
-          await FileSystem.copyAsync({ from: uri, to: destUri });
-          Alert.alert("Saved", `Brief saved to ${destUri}`);
+          Alert.alert("Saved", `Brief saved as ${fileName}`);
         }
       }
     } catch (err: any) {
