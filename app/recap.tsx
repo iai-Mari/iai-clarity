@@ -117,15 +117,42 @@ function MarketResearchSection({ mr, t }: { mr: MarketResearch; t: (key: string)
 
 function SessionCard({ session, index, t }: { session: RecapSession; index: number; t: (key: string) => string }) {
   const [expanded, setExpanded] = useState(false);
+  const [thread, setThread] = useState<ThreadMessage[] | null>(null);
+  const [loadingThread, setLoadingThread] = useState(false);
+
+  const handleExpand = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const next = !expanded;
+    setExpanded(next);
+    if (next && !thread && session.topic) {
+      setLoadingThread(true);
+      try {
+        const data = await fetchThread(session.topic);
+        setThread(data);
+      } catch {
+        setThread(null);
+      } finally {
+        setLoadingThread(false);
+      }
+    }
+  }, [expanded, thread, session.topic]);
+
+  const msgs = thread && thread.length > 0 ? thread : [{
+    id: session.id,
+    topic: session.topic,
+    user_message: session.user_message,
+    ai_response: session.ai_response,
+    next_question: session.next_question,
+    created_at: session.created_at,
+  }];
+
+  const lastMsg = msgs[msgs.length - 1];
 
   return (
     <View>
       <Pressable
         style={[styles.card, expanded && styles.cardExpanded]}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setExpanded((v) => !v);
-        }}
+        onPress={handleExpand}
       >
         <View style={styles.cardHeader}>
           <View style={styles.cardMeta}>
@@ -151,54 +178,68 @@ function SessionCard({ session, index, t }: { session: RecapSession; index: numb
 
         {expanded && (
           <View style={styles.expandedContent}>
-            {session.user_message ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>{t("you_wrote")}</Text>
-                <Text style={styles.sectionBody}>{session.user_message}</Text>
-              </View>
-            ) : null}
+            {loadingThread ? (
+              <ActivityIndicator color={Colors.ACCENT} style={{ marginVertical: 12 }} />
+            ) : (
+              <>
+                {msgs.map((msg, i) => (
+                  <React.Fragment key={msg.id}>
+                    {msg.user_message ? (
+                      <View style={styles.section}>
+                        <Text style={styles.sectionLabel}>{t("you_wrote")}</Text>
+                        <Text style={styles.sectionBody}>{msg.user_message}</Text>
+                      </View>
+                    ) : null}
 
-            {session.ai_response ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>{t("ai_response_label")}</Text>
-                <Text style={styles.sectionBody}>{stripMarkdown(session.ai_response)}</Text>
-              </View>
-            ) : null}
+                    {msg.ai_response ? (
+                      <View style={styles.section}>
+                        <Text style={styles.sectionLabel}>{t("ai_response_label")}</Text>
+                        <Text style={styles.sectionBody}>{stripMarkdown(msg.ai_response)}</Text>
+                      </View>
+                    ) : null}
 
-            {session.extracted_decisions?.length > 0 ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>{t("decisions")}</Text>
-                {session.extracted_decisions.map((d, i) => (
-                  <View key={i} style={styles.listRow}>
-                    <View style={styles.dot} />
-                    <Text style={styles.sectionBody}>{d}</Text>
-                  </View>
+                    {i < msgs.length - 1 ? (
+                      <View style={styles.threadDivider} />
+                    ) : null}
+                  </React.Fragment>
                 ))}
-              </View>
-            ) : null}
 
-            {session.assumptions?.length > 0 ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>{t("assumptions_label")}</Text>
-                {session.assumptions.map((a, i) => (
-                  <View key={i} style={styles.listRow}>
-                    <View style={[styles.dot, { backgroundColor: Colors.TEXT_SECONDARY }]} />
-                    <Text style={styles.sectionBody}>{a}</Text>
+                {session.extracted_decisions?.length > 0 ? (
+                  <View style={styles.section}>
+                    <Text style={styles.sectionLabel}>{t("decisions")}</Text>
+                    {session.extracted_decisions.map((d, i) => (
+                      <View key={i} style={styles.listRow}>
+                        <View style={styles.dot} />
+                        <Text style={styles.sectionBody}>{d}</Text>
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-            ) : null}
+                ) : null}
 
-            {session.next_question ? (
-              <View style={styles.questionBox}>
-                <View style={styles.questionLine} />
-                <Text style={styles.questionText}>{session.next_question}</Text>
-              </View>
-            ) : null}
+                {session.assumptions?.length > 0 ? (
+                  <View style={styles.section}>
+                    <Text style={styles.sectionLabel}>{t("assumptions_label")}</Text>
+                    {session.assumptions.map((a, i) => (
+                      <View key={i} style={styles.listRow}>
+                        <View style={[styles.dot, { backgroundColor: Colors.TEXT_SECONDARY }]} />
+                        <Text style={styles.sectionBody}>{a}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
 
-            {session.market_research ? (
-              <MarketResearchSection mr={session.market_research} t={t} />
-            ) : null}
+                {lastMsg.next_question ? (
+                  <View style={styles.questionBox}>
+                    <View style={styles.questionLine} />
+                    <Text style={styles.questionText}>{lastMsg.next_question}</Text>
+                  </View>
+                ) : null}
+
+                {session.market_research ? (
+                  <MarketResearchSection mr={session.market_research} t={t} />
+                ) : null}
+              </>
+            )}
           </View>
         )}
       </Pressable>
@@ -611,37 +652,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#FF8A50",
   },
-  bubbleUser: {
-    alignSelf: "flex-end" as const,
-    backgroundColor: Colors.ACCENT_DIM,
-    borderRadius: 14,
-    borderBottomRightRadius: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    maxWidth: "85%" as any,
-    marginBottom: 6,
-  },
-  bubbleUserText: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    color: Colors.TEXT_PRIMARY,
-    lineHeight: 21,
-  },
-  bubbleAi: {
-    alignSelf: "flex-start" as const,
-    backgroundColor: Colors.SURFACE_2,
-    borderRadius: 14,
-    borderBottomLeftRadius: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    maxWidth: "85%" as any,
-    marginBottom: 6,
-  },
-  bubbleAiText: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    color: Colors.TEXT_SECONDARY,
-    lineHeight: 21,
+  threadDivider: {
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    marginVertical: 14,
   },
 });
 
