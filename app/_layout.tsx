@@ -1,5 +1,5 @@
-import React, { Component, useEffect, ReactNode } from "react";
-import { View, Text } from "react-native";
+import React, { Component, useEffect, useState, ReactNode } from "react";
+import { View, Text, StyleSheet } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -54,6 +54,82 @@ function RootLayoutNav() {
   );
 }
 
+function BrandedSplash() {
+  return (
+    <View style={splashStyles.overlay}>
+      <View style={splashStyles.logoGlow}>
+        <View style={splashStyles.logoContainer}>
+          <View style={splashStyles.logoRow}>
+            <Text style={splashStyles.brandLogo}>iAI</Text>
+            <Text style={splashStyles.brandTM}>{"\u2122"}</Text>
+          </View>
+        </View>
+      </View>
+      <Text style={splashStyles.appName}>Clarity</Text>
+    </View>
+  );
+}
+
+const splashStyles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.BACKGROUND,
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 9999,
+  },
+  logoGlow: {
+    borderRadius: 28,
+    padding: 2,
+    backgroundColor: "rgba(200,180,255,0.06)",
+    shadowColor: "#A78BFA",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 30,
+    elevation: 20,
+  },
+  logoContainer: {
+    backgroundColor: "#0E0E18",
+    borderRadius: 26,
+    paddingHorizontal: 36,
+    paddingVertical: 22,
+    borderWidth: 1,
+    borderColor: "rgba(200,180,255,0.10)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 15,
+  },
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  brandLogo: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 56,
+    color: "#FFFFFF",
+    letterSpacing: -2,
+    textShadowColor: "rgba(167,139,250,0.35)",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
+  },
+  brandTM: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 11,
+    color: "rgba(200,180,255,0.55)",
+    marginTop: 8,
+    marginLeft: 2,
+  },
+  appName: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 28,
+    color: Colors.TEXT_PRIMARY,
+    letterSpacing: -0.5,
+    marginTop: 16,
+  },
+});
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -61,6 +137,7 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
   });
+  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -69,6 +146,11 @@ export default function RootLayout() {
       } catch {}
     }
   }, [fontsLoaded, fontError]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   if (!fontsLoaded && !fontError) {
     return <View style={{ flex: 1, backgroundColor: Colors.BACKGROUND }} />;
@@ -84,6 +166,7 @@ export default function RootLayout() {
                 <KeyboardProvider>
                   <StatusBar style="light" />
                   <RootLayoutNav />
+                  {showSplash && <BrandedSplash />}
                 </KeyboardProvider>
               </GestureHandlerRootView>
             </RevenueCatProvider>

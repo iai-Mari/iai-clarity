@@ -29,12 +29,6 @@ export default function LoginScreen() {
   const [authLoading, setAuthLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
-  const [splashDone, setSplashDone] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setSplashDone(true), 2500);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem("onboarding_complete").then((val) => {
@@ -48,26 +42,16 @@ export default function LoginScreen() {
   }, []);
 
   useEffect(() => {
-    if (!loading && session && splashDone) {
+    if (!loading && session) {
       updateLanguage(language).catch(() => {});
       router.replace("/chat");
     }
-  }, [session, loading, splashDone]);
+  }, [session, loading]);
 
-  if (loading || checkingOnboarding || (session && !splashDone)) {
+  if (loading || checkingOnboarding) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-        <View style={styles.logoGlow}>
-          <View style={styles.logoContainer}>
-            <View style={styles.logoInnerHighlight}>
-              <View style={styles.logoRow}>
-                <Text style={styles.brandLogo}>iAI</Text>
-                <Text style={styles.brandTM}>{"\u2122"}</Text>
-              </View>
-            </View>
-          </View>
-        </View>
-        <Text style={[styles.appName, { marginTop: 16 }]}>Clarity</Text>
+        <ActivityIndicator color={Colors.ACCENT} />
       </View>
     );
   }
