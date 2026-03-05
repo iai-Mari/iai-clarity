@@ -1729,9 +1729,8 @@ Return valid JSON ONLY in this exact structure:
   "next_steps": ["Each step must be actionable this week with a specific tool or action named"]
 }`;
 
-      const modelToUse = profile.tier === "own_key" ? "gpt-4o" : "gpt-4o-mini";
       const completion = await aiClient.chat.completions.create({
-        model: modelToUse,
+        model: "gpt-4o",
         messages: [
           { role: "system", content: bpSystemPrompt },
           { role: "user", content: `Generate a comprehensive business plan for "${intake?.idea_name?.trim() || topic}".${intake?.idea_name?.trim() ? ` Use "${intake.idea_name.trim()}" as the business/product name in the plan title and throughout.` : ""}` },

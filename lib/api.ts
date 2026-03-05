@@ -411,7 +411,7 @@ export async function generateBusinessPlan(
   const url = new URL("/api/business-plan/generate", baseUrl);
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 180000);
+  const timeoutId = setTimeout(() => controller.abort(), 300000);
   const res = await fetch(url.toString(), {
     method: "POST",
     headers,
