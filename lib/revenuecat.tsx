@@ -40,21 +40,15 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      console.log("[RC] API key present:", REVENUECAT_API_KEY.substring(0, 10) + "...");
+
       try {
-        let isConfigured = false;
-        try {
-          await Purchases.getCustomerInfo();
-          isConfigured = true;
-        } catch {}
-
-        if (!isConfigured) {
-          Purchases.setLogLevel(LOG_LEVEL.DEBUG);
-          await Purchases.configure({ apiKey: REVENUECAT_API_KEY });
-        }
-
+        Purchases.setLogLevel(LOG_LEVEL.DEBUG);
+        await Purchases.configure({ apiKey: REVENUECAT_API_KEY });
+        console.log("[RC] configure() completed");
         setInitialized(true);
       } catch (err) {
-        console.warn("RevenueCat init skipped (expected in Expo Go):", err);
+        console.warn("[RC] init failed:", err);
         setInitialized(true);
         setLoading(false);
       }
@@ -90,11 +84,16 @@ export function RevenueCatProvider({ children }: { children: ReactNode }) {
     const loadOfferings = async () => {
       try {
         const offerings = await Purchases.getOfferings();
+        console.log("[RC] offerings.current:", JSON.stringify(offerings.current, null, 2));
+        console.log("[RC] all offering IDs:", Object.keys(offerings.all));
         if (offerings.current) {
+          console.log("[RC] packages:", offerings.current.availablePackages?.map(p => p.identifier));
           setCurrentOffering(offerings.current);
+        } else {
+          console.warn("[RC] No current offering found");
         }
       } catch (err) {
-        console.warn("RevenueCat offerings failed:", err);
+        console.warn("[RC] offerings failed:", err);
       }
     };
 
