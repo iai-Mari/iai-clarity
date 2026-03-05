@@ -306,7 +306,7 @@ function TypingIndicator({ label }: { label: string }) {
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const { session, signOut } = useAuth();
-  const { isGuest, guestMessageCount, guestLimit, incrementGuestMessages } = useGuest();
+  const { isGuest, guestMessageCount, guestLimit, incrementGuestMessages, exitGuestMode } = useGuest();
   const { t, language } = useLocale();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -478,11 +478,13 @@ export default function ChatScreen() {
 
     if (isGuest && guestMessageCount >= guestLimit) {
       Alert.alert(
-        t("continue_as_guest"),
+        t("guest_create_account"),
         t("guest_limit_reached"),
         [
-          { text: t("guest_create_account"), onPress: () => router.replace("/") },
-          { text: "OK", style: "cancel" },
+          { text: t("guest_create_account"), onPress: async () => {
+            await exitGuestMode();
+            router.replace("/");
+          } },
         ]
       );
       return;
@@ -623,11 +625,13 @@ export default function ChatScreen() {
       t("guest_create_account"),
       t("guest_limit_reached"),
       [
-        { text: t("guest_create_account"), onPress: () => router.replace("/") },
-        { text: "OK", style: "cancel" },
+        { text: t("guest_create_account"), onPress: async () => {
+          await exitGuestMode();
+          router.replace("/");
+        } },
       ]
     );
-  }, [t]);
+  }, [t, exitGuestMode]);
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 
@@ -695,9 +699,6 @@ export default function ChatScreen() {
 
       {messages.length === 0 && !sending ? (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyLogo}>iAI</Text>
-          <Text style={styles.emptyTagline}>{t("your_thinking_sharpened")}</Text>
-          <View style={{ height: 16 }} />
           <Text style={styles.emptyTitle}>{t("clear_mind")}</Text>
           <Text style={styles.emptySubtitle}>
             {t("clear_mind_sub")}
@@ -862,18 +863,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-  },
-  emptyLogo: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 36,
-    color: Colors.ACCENT,
-    letterSpacing: -1,
-  },
-  emptyTagline: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    color: Colors.TEXT_MUTED,
-    letterSpacing: 0.5,
   },
   emptyTitle: {
     fontFamily: "Inter_600SemiBold",
