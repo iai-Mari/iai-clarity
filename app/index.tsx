@@ -15,6 +15,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
+import { useGuest } from "@/lib/guest-context";
 import { useLocale } from "@/lib/locale-context";
 import { updateLanguage } from "@/lib/api";
 import Colors from "@/constants/colors";
@@ -22,6 +23,7 @@ import Colors from "@/constants/colors";
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { session, loading } = useAuth();
+  const { isGuest, enterGuestMode } = useGuest();
   const { t, language } = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,6 +49,18 @@ export default function LoginScreen() {
       router.replace("/chat");
     }
   }, [session, loading]);
+
+  useEffect(() => {
+    if (!loading && !session && isGuest) {
+      router.replace("/chat");
+    }
+  }, [loading, session, isGuest]);
+
+  const handleGuestMode = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await enterGuestMode();
+    router.replace("/chat");
+  };
 
   if (loading || checkingOnboarding) {
     return (
@@ -175,6 +189,13 @@ export default function LoginScreen() {
               {isSignUp ? t("already_have_account") : t("no_account")}
               <Text style={styles.toggleLink}>{isSignUp ? t("sign_in") : t("create_one")}</Text>
             </Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.guestBtn}
+            onPress={handleGuestMode}
+          >
+            <Text style={styles.guestText}>{t("continue_as_guest")} {"\u2192"}</Text>
           </Pressable>
         </View>
       </View>
@@ -318,5 +339,15 @@ const styles = StyleSheet.create({
   toggleLink: {
     fontFamily: "Inter_600SemiBold",
     color: Colors.ACCENT,
+  },
+  guestBtn: {
+    alignItems: "center" as const,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  guestText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_MUTED,
   },
 });

@@ -172,6 +172,32 @@ export async function sendMessage(userMessage: string, userApiKey?: string, conv
   return res.json();
 }
 
+export async function sendGuestMessage(userMessage: string, conversationHistory?: Array<{ role: string; text: string }>, language?: string): Promise<ChatResponse> {
+  const baseUrl = getApiUrl();
+  const url = new URL("/api/guest/chat", baseUrl);
+
+  const body: any = { message: userMessage };
+  if (conversationHistory && conversationHistory.length > 0) {
+    body.conversation_history = conversationHistory;
+  }
+  if (language) {
+    body.language = language;
+  }
+
+  const res = await fetch(url.toString(), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(err.error || `Request failed: ${res.status}`);
+  }
+
+  return res.json();
+}
+
 export async function transcribeAudio(base64Audio: string): Promise<string> {
   const headers = await getAuthHeaders();
   const baseUrl = getApiUrl();

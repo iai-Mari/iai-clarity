@@ -18,7 +18,7 @@
       "bundleIdentifier": "com.getiai.jay",
       "buildNumber": "61",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "iAI Clarity uses the microphone to transcribe your voice into text for thinking sessions.",
+        "NSMicrophoneUsageDescription": "iAI Clarity uses your microphone so you can speak your thoughts instead of typing.",
         "UIBackgroundModes": []
       }
     },

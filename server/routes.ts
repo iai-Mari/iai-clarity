@@ -819,6 +819,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/guest/chat", async (req, res) => {
+    try {
+      const { message, conversation_history, language } = req.body;
+
+      if (!message?.trim()) {
+        return res.status(400).json({ error: "Message is required" });
+      }
+
+      const convHistory: Array<{ role: string; text: string }> = Array.isArray(conversation_history) ? conversation_history.slice(-6) : [];
+
+      const langMap: Record<string, string> = { en: "English", pt: "Portuguese", es: "Spanish", da: "Danish" };
+      const langName = langMap[language ?? "en"] || "English";
+
+      const messages: any[] = [
+        {
+          role: "system",
+          content: `You are iAI Clarity, an AI thinking companion. You help users think more clearly about their ideas, plans, and decisions. Be concise, insightful, and practical. Always respond in valid JSON with this structure: {"topic":"string","summary":"string","response_text":"string","next_question":"string","decisions":[],"assumptions":[]}. Respond ENTIRELY in ${langName}.`,
+        },
+      ];
+
+      if (convHistory.length > 0) {
+        messages.push({
+          role: "system",
+          content: `Current conversation:\n${convHistory.map((m) => `${m.role === "user" ? "USER" : "AI"}: ${m.text.substring(0, 200)}`).join("\n")}`,
+        });
+      }
+
+      messages.push({ role: "user", content: message });
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages,
+        temperature: 0.7,
+        max_tokens: 1500,
+        response_format: { type: "json_object" },
+      });
+
+      const raw = response.choices[0]?.message?.content ?? "{}";
+      let parsed: any;
+      try { parsed = JSON.parse(raw); } catch { parsed = { response_text: raw, topic: "General", summary: "", next_question: "" }; }
+
+      res.json({
+        topic: parsed.topic || "General",
+        summary: parsed.summary || "",
+        response_text: parsed.response_text || raw,
+        next_question: parsed.next_question || "",
+        decisions: parsed.decisions || [],
+        assumptions: parsed.assumptions || [],
+        connected_thoughts: [],
+        market_research: null,
+        mvp_blueprint: null,
+      });
+    } catch (err: any) {
+      console.error("Guest chat error:", err);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   app.post("/api/transcribe", express.json({ limit: "25mb" }), async (req, res) => {
     try {
       const userId = await verifyToken(req.headers.authorization);

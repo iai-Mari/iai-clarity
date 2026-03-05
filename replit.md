@@ -29,10 +29,11 @@ app/
 lib/
   supabase.ts        # Supabase client (anon key, AsyncStorage sessions)
   auth-context.tsx   # Auth context/provider
+  guest-context.tsx  # Guest mode context (AsyncStorage, 10 msg limit, no session saving)
   locale-context.tsx # Language/locale context (EN/PT/ES/DA detection, priceString)
   revenuecat.tsx     # RevenueCat provider (purchases, entitlements, customer info)
   i18n.ts            # All UI translations (English, Portuguese, Spanish, Danish)
-  api.ts             # API calls to backend (chat, recap, transcribe, profile)
+  api.ts             # API calls to backend (chat, recap, transcribe, profile, guest chat)
   query-client.ts    # React Query client + apiRequest helper
 
 server/

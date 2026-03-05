@@ -17,15 +17,59 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as SecureStore from "expo-secure-store";
 import { useAuth } from "@/lib/auth-context";
+import { useGuest } from "@/lib/guest-context";
 import { useLocale } from "@/lib/locale-context";
 import { useRevenueCat, ENTITLEMENT_ID } from "@/lib/revenuecat";
 import { fetchProfile, updateLanguage, updateTier, updateProfileName, UserProfile } from "@/lib/api";
 import Colors from "@/constants/colors";
 import Constants from "expo-constants";
 
+function GuestBanner({ t, onSignUp }: { t: (k: string) => string; onSignUp: () => void }) {
+  return (
+    <View style={guestStyles.banner}>
+      <Text style={guestStyles.bannerText}>{t("guest_banner")}</Text>
+      <Pressable style={guestStyles.bannerBtn} onPress={onSignUp}>
+        <Text style={guestStyles.bannerBtnText}>{t("guest_create_account")}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const guestStyles = StyleSheet.create({
+  banner: {
+    backgroundColor: "rgba(79, 166, 255, 0.12)",
+    borderRadius: 12,
+    padding: 16,
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "rgba(79, 166, 255, 0.2)",
+  },
+  bannerText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: "#4FA6FF",
+    lineHeight: 20,
+    marginBottom: 12,
+  },
+  bannerBtn: {
+    backgroundColor: Colors.ACCENT,
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: "center" as const,
+  },
+  bannerBtnText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 14,
+    color: "#fff",
+  },
+});
+
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
+  const { isGuest, exitGuestMode } = useGuest();
   const { t, language, setLanguage, priceString } = useLocale();
   const { isProUser, refreshCustomerInfo } = useRevenueCat();
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -127,6 +171,13 @@ export default function ProfileScreen() {
         <Text style={styles.headerTitle}>{t("profile_title")}</Text>
         <View style={{ width: 36 }} />
       </View>
+
+      {isGuest && (
+        <GuestBanner t={t} onSignUp={async () => {
+          await exitGuestMode();
+          router.replace("/");
+        }} />
+      )}
 
       <ScrollView
         contentContainerStyle={[

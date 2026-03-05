@@ -17,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import { fetchDashboardTopics, DashboardTopic, fetchBusinessPlans, BusinessPlanSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useGuest } from "@/lib/guest-context";
 import { useLocale } from "@/lib/locale-context";
 import Colors from "@/constants/colors";
 
@@ -153,9 +154,21 @@ function TopicRow({ topic, t, isLast, existingPlan }: { topic: DashboardTopic; t
   );
 }
 
+function GuestBannerDash({ t, onSignUp }: { t: (k: string) => string; onSignUp: () => void }) {
+  return (
+    <View style={{ backgroundColor: "rgba(79,166,255,0.12)", borderRadius: 12, padding: 16, marginHorizontal: 16, marginTop: 12, marginBottom: 8, borderWidth: 1, borderColor: "rgba(79,166,255,0.2)" }}>
+      <Text style={{ fontFamily: "Inter_400Regular", fontSize: 13, color: "#4FA6FF", lineHeight: 20, marginBottom: 12 }}>{t("guest_banner")}</Text>
+      <Pressable style={{ backgroundColor: Colors.ACCENT, borderRadius: 8, paddingVertical: 10, alignItems: "center" as const }} onPress={onSignUp}>
+        <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 14, color: "#fff" }}>{t("guest_create_account")}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function DashboardScreenInner() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
+  const { isGuest, exitGuestMode } = useGuest();
   const { t } = useLocale();
   const [showAll, setShowAll] = useState(false);
 
@@ -212,6 +225,13 @@ function DashboardScreenInner() {
         <Text style={styles.headerTitle}>{t("dashboard_title")}</Text>
         <View style={{ width: 36 }} />
       </View>
+
+      {isGuest && (
+        <GuestBannerDash t={t} onSignUp={async () => {
+          await exitGuestMode();
+          router.replace("/");
+        }} />
+      )}
 
       {isLoading ? (
         <View style={styles.centered}>

@@ -219,6 +219,11 @@ export const translations: Record<string, Record<string, string>> = {
     bp_risk: "Risk",
     bp_likelihood: "Likelihood",
     bp_mitigation: "Mitigation",
+    continue_as_guest: "Continue as Guest",
+    guest_banner: "You're using iAI Clarity as a guest. Sign up free to save your chats.",
+    guest_create_account: "Create Account",
+    guest_limit_reached: "Create a free account to save your progress and manage your subscription.",
+    your_thinking_sharpened: "Your thinking, sharpened!",
   },
   pt: {
     tagline: "Pense melhor. Decida mais r\u00e1pido.",
@@ -440,6 +445,11 @@ export const translations: Record<string, Record<string, string>> = {
     bp_risk: "Risco",
     bp_likelihood: "Probabilidade",
     bp_mitigation: "Mitiga\u00e7\u00e3o",
+    continue_as_guest: "Continuar como visitante",
+    guest_banner: "Voc\u00ea est\u00e1 usando o iAI Clarity como visitante. Crie uma conta gr\u00e1tis pra salvar suas conversas.",
+    guest_create_account: "Criar Conta",
+    guest_limit_reached: "Crie uma conta gr\u00e1tis pra salvar seu progresso e gerenciar sua assinatura.",
+    your_thinking_sharpened: "Your thinking, sharpened!",
   },
   es: {
     tagline: "Piensa mejor. Decide más rápido.",
@@ -661,6 +671,11 @@ export const translations: Record<string, Record<string, string>> = {
     bp_risk: "Riesgo",
     bp_likelihood: "Probabilidad",
     bp_mitigation: "Mitigaci\u00f3n",
+    continue_as_guest: "Continuar como invitado",
+    guest_banner: "Est\u00e1s usando iAI Clarity como invitado. Crea una cuenta gratis para guardar tus chats.",
+    guest_create_account: "Crear Cuenta",
+    guest_limit_reached: "Crea una cuenta gratis para guardar tu progreso y gestionar tu suscripci\u00f3n.",
+    your_thinking_sharpened: "Your thinking, sharpened!",
   },
   da: {
     tagline: "T\u00e6nk skarpt. Beslut hurtigt.",
@@ -882,6 +897,11 @@ export const translations: Record<string, Record<string, string>> = {
     bp_risk: "Risiko",
     bp_likelihood: "Sandsynlighed",
     bp_mitigation: "Afb\u00f8dning",
+    continue_as_guest: "Forts\u00e6t som g\u00e6st",
+    guest_banner: "Du bruger iAI Clarity som g\u00e6st. Opret en gratis konto for at gemme dine samtaler.",
+    guest_create_account: "Opret Konto",
+    guest_limit_reached: "Opret en gratis konto for at gemme din fremgang og administrere dit abonnement.",
+    your_thinking_sharpened: "Your thinking, sharpened!",
   },
 };
 

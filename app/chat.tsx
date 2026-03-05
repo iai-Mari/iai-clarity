@@ -20,8 +20,9 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as SecureStore from "expo-secure-store";
 import * as DocumentPicker from "expo-document-picker";
 import { useAuth } from "@/lib/auth-context";
+import { useGuest } from "@/lib/guest-context";
 import { useLocale } from "@/lib/locale-context";
-import { sendMessage, transcribeAudio, uploadFile, ChatResponse, MarketResearch, MvpBlueprint } from "@/lib/api";
+import { sendMessage, sendGuestMessage, transcribeAudio, uploadFile, ChatResponse, MarketResearch, MvpBlueprint } from "@/lib/api";
 import Colors from "@/constants/colors";
 
 function stripMarkdown(text: string): string {
@@ -305,6 +306,7 @@ function TypingIndicator({ label }: { label: string }) {
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const { session, signOut } = useAuth();
+  const { isGuest, guestMessageCount, guestLimit, incrementGuestMessages } = useGuest();
   const { t, language } = useLocale();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -315,8 +317,8 @@ export default function ChatScreen() {
   const flatListRef = useRef<FlatList>(null);
 
   useEffect(() => {
-    if (!session) router.replace("/");
-  }, [session]);
+    if (!session && !isGuest) router.replace("/");
+  }, [session, isGuest]);
 
   const toggleVoice = useCallback(async () => {
     if (isRecording) {
@@ -474,9 +476,25 @@ export default function ChatScreen() {
     const text = (overrideText ?? input).trim();
     if (!text || sending) return;
 
+    if (isGuest && guestMessageCount >= guestLimit) {
+      Alert.alert(
+        t("continue_as_guest"),
+        t("guest_limit_reached"),
+        [
+          { text: t("guest_create_account"), onPress: () => router.replace("/") },
+          { text: "OK", style: "cancel" },
+        ]
+      );
+      return;
+    }
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!overrideText) setInput("");
     setSending(true);
+
+    if (isGuest) {
+      await incrementGuestMessages();
+    }
 
     const userMsg: Message = {
       id: Date.now().toString() + "_user",
@@ -493,13 +511,18 @@ export default function ChatScreen() {
       .map((m) => ({ role: m.role, text: m.text.substring(0, 200), ...(m.topic ? { topic: m.topic } : {}) }));
 
     try {
-      let userApiKey: string | undefined;
-      if (Platform.OS !== "web") {
-        const key = await SecureStore.getItemAsync("openai_api_key");
-        if (key) userApiKey = key;
+      let res: ChatResponse;
+      if (isGuest) {
+        res = await sendGuestMessage(text, convHistory, language);
+      } else {
+        let userApiKey: string | undefined;
+        if (Platform.OS !== "web") {
+          const key = await SecureStore.getItemAsync("openai_api_key");
+          if (key) userApiKey = key;
+        }
+        const lastAiTopic = currentMessages.find((m) => m.role === "ai" && m.topic)?.topic;
+        res = await sendMessage(text, userApiKey, convHistory, language, lastAiTopic || undefined);
       }
-      const lastAiTopic = currentMessages.find((m) => m.role === "ai" && m.topic)?.topic;
-      const res: ChatResponse = await sendMessage(text, userApiKey, convHistory, language, lastAiTopic || undefined);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       const aiMsg: Message = {
         id: Date.now().toString() + "_ai",
@@ -595,6 +618,17 @@ export default function ChatScreen() {
 
   const ListHeader = sending ? <TypingIndicator label={t("thinking")} /> : null;
 
+  const showGuestPrompt = useCallback(() => {
+    Alert.alert(
+      t("guest_create_account"),
+      t("guest_limit_reached"),
+      [
+        { text: t("guest_create_account"), onPress: () => router.replace("/") },
+        { text: "OK", style: "cancel" },
+      ]
+    );
+  }, [t]);
+
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 
   return (
@@ -604,7 +638,13 @@ export default function ChatScreen() {
       keyboardVerticalOffset={0}
     >
       <View style={styles.topBar}>
-        <Pressable style={styles.topLeft} onPress={() => router.push("/profile")}>
+        <Pressable style={styles.topLeft} onPress={() => {
+          if (isGuest) {
+            showGuestPrompt();
+          } else {
+            router.push("/profile");
+          }
+        }}>
           <View style={styles.logoRowSmall}>
             <Text style={styles.brandLogoSmall}>iAI</Text>
             <Text style={styles.brandTMSmall}>{"\u2122"}</Text>
@@ -625,19 +665,28 @@ export default function ChatScreen() {
           )}
           <Pressable
             style={styles.iconBtn}
-            onPress={() => router.push("/daily-brief")}
+            onPress={() => {
+              if (isGuest) { showGuestPrompt(); return; }
+              router.push("/daily-brief");
+            }}
           >
             <Feather name="sun" size={18} color={Colors.TEXT_SECONDARY} />
           </Pressable>
           <Pressable
             style={styles.iconBtn}
-            onPress={() => router.push("/dashboard")}
+            onPress={() => {
+              if (isGuest) { showGuestPrompt(); return; }
+              router.push("/dashboard");
+            }}
           >
             <Feather name="grid" size={18} color={Colors.TEXT_SECONDARY} />
           </Pressable>
           <Pressable
             style={styles.iconBtn}
-            onPress={() => router.push("/recap")}
+            onPress={() => {
+              if (isGuest) { showGuestPrompt(); return; }
+              router.push("/recap");
+            }}
           >
             <Feather name="clock" size={18} color={Colors.TEXT_SECONDARY} />
           </Pressable>
@@ -646,6 +695,9 @@ export default function ChatScreen() {
 
       {messages.length === 0 && !sending ? (
         <View style={styles.emptyState}>
+          <Text style={styles.emptyLogo}>iAI</Text>
+          <Text style={styles.emptyTagline}>{t("your_thinking_sharpened")}</Text>
+          <View style={{ height: 16 }} />
           <Text style={styles.emptyTitle}>{t("clear_mind")}</Text>
           <Text style={styles.emptySubtitle}>
             {t("clear_mind_sub")}
@@ -678,35 +730,39 @@ export default function ChatScreen() {
         ]}
       >
         <View style={styles.inputRow}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.micBtn,
-              isRecording && styles.micBtnActive,
-              { opacity: pressed ? 0.7 : 1 },
-            ]}
-            onPress={toggleVoice}
-            disabled={sending || transcribing}
-          >
-            {transcribing ? (
-              <ActivityIndicator size="small" color={Colors.ACCENT} />
-            ) : (
-              <Feather
-                name={isRecording ? "mic-off" : "mic"}
-                size={18}
-                color={isRecording ? "#fff" : Colors.TEXT_SECONDARY}
-              />
-            )}
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [
-              styles.micBtn,
-              { opacity: pressed ? 0.7 : 1 },
-            ]}
-            onPress={handleFilePick}
-            disabled={sending || isRecording || transcribing}
-          >
-            <Feather name="paperclip" size={18} color={Colors.TEXT_SECONDARY} />
-          </Pressable>
+          {!isGuest && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.micBtn,
+                isRecording && styles.micBtnActive,
+                { opacity: pressed ? 0.7 : 1 },
+              ]}
+              onPress={toggleVoice}
+              disabled={sending || transcribing}
+            >
+              {transcribing ? (
+                <ActivityIndicator size="small" color={Colors.ACCENT} />
+              ) : (
+                <Feather
+                  name={isRecording ? "mic-off" : "mic"}
+                  size={18}
+                  color={isRecording ? "#fff" : Colors.TEXT_SECONDARY}
+                />
+              )}
+            </Pressable>
+          )}
+          {!isGuest && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.micBtn,
+                { opacity: pressed ? 0.7 : 1 },
+              ]}
+              onPress={handleFilePick}
+              disabled={sending || isRecording || transcribing}
+            >
+              <Feather name="paperclip" size={18} color={Colors.TEXT_SECONDARY} />
+            </Pressable>
+          )}
           <TextInput
             style={styles.textInput}
             value={input}
@@ -806,6 +862,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
+  },
+  emptyLogo: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 36,
+    color: Colors.ACCENT,
+    letterSpacing: -1,
+  },
+  emptyTagline: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.TEXT_MUTED,
+    letterSpacing: 0.5,
   },
   emptyTitle: {
     fontFamily: "Inter_600SemiBold",

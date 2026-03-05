@@ -15,6 +15,7 @@ import { queryClient } from "@/lib/query-client";
 import { AuthProvider } from "@/lib/auth-context";
 import { LocaleProvider } from "@/lib/locale-context";
 import { RevenueCatProvider } from "@/lib/revenuecat";
+import { GuestProvider } from "@/lib/guest-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Colors from "@/constants/colors";
 
@@ -161,15 +162,17 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <LocaleProvider>
           <AuthProvider>
-            <RevenueCatProvider>
-              <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.BACKGROUND }}>
-                <KeyboardProvider>
-                  <StatusBar style="light" />
-                  <RootLayoutNav />
-                  {showSplash && <BrandedSplash />}
-                </KeyboardProvider>
-              </GestureHandlerRootView>
-            </RevenueCatProvider>
+            <GuestProvider>
+              <RevenueCatProvider>
+                <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.BACKGROUND }}>
+                  <KeyboardProvider>
+                    <StatusBar style="light" />
+                    <RootLayoutNav />
+                    {showSplash && <BrandedSplash />}
+                  </KeyboardProvider>
+                </GestureHandlerRootView>
+              </RevenueCatProvider>
+            </GuestProvider>
           </AuthProvider>
         </LocaleProvider>
       </QueryClientProvider>
