@@ -16,10 +16,11 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.getiai.jay",
-      "buildNumber": "61",
+      "buildNumber": "63",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "iAI Clarity uses your microphone so you can speak your thoughts instead of typing.",
-        "UIBackgroundModes": []
+        "UIBackgroundModes": [],
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -50,6 +51,14 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "origin": "https://replit.com/"
+      },
+      "eas": {
+        "projectId": "c91eaa84-7c60-436f-913d-2f75ddd40759"
+      }
     }
   }
 }
