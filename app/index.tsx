@@ -29,6 +29,12 @@ export default function LoginScreen() {
   const [authLoading, setAuthLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashDone(true), 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem("onboarding_complete").then((val) => {
@@ -42,13 +48,13 @@ export default function LoginScreen() {
   }, []);
 
   useEffect(() => {
-    if (!loading && session) {
+    if (!loading && session && splashDone) {
       updateLanguage(language).catch(() => {});
       router.replace("/chat");
     }
-  }, [session, loading]);
+  }, [session, loading, splashDone]);
 
-  if (loading || checkingOnboarding) {
+  if (loading || checkingOnboarding || (session && !splashDone)) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
         <View style={styles.logoGlow}>
@@ -62,7 +68,6 @@ export default function LoginScreen() {
           </View>
         </View>
         <Text style={[styles.appName, { marginTop: 16 }]}>Clarity</Text>
-        <ActivityIndicator color={Colors.ACCENT} style={{ marginTop: 24 }} />
       </View>
     );
   }
